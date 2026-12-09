@@ -120,8 +120,10 @@
       this.timeRemaining = 90;
       this.levelElapsed = 0;
       this.currentScore = 0;
+      this.cumulativeScore = 0;
       this.collisionsCount = 0;
       this.damageTaken = 0;
+      this.switchesActivatedCount = 0;
       this.sparks = [];
       this.camera = { x: 0, y: 0, width: 1280, height: 720 };
 
@@ -221,6 +223,7 @@
       this.currentScore = 0;
       this.collisionsCount = 0;
       this.damageTaken = 0;
+      this.switchesActivatedCount = 0;
       this.sparks = [];
       this.updateCamera(1);
 
@@ -305,13 +308,39 @@
 
     completeLevel() {
       if (BM.audio && BM.audio.playLevelComplete) BM.audio.playLevelComplete();
+      const summary = this.deliveries.computeScoreSummary({
+        timeRemaining: this.timeRemaining,
+        collisionsCount: this.collisionsCount,
+        damageTaken: this.damageTaken,
+        switchesActivated: this.switchesActivatedCount,
+        boostWastedCount: this.player.boostWastedCount
+      });
+      this.currentScore = summary.finalScore;
+      this.lastSummary = summary;
+
+      if (this.saveLevelProgress) {
+        this.saveLevelProgress(this.world.config.id, summary, this.levelElapsed);
+      }
+
       const breakdownEl = document.getElementById("complete-breakdown");
       if (breakdownEl) {
         breakdownEl.innerHTML = `
-          <div><strong>Deliveries Completed:</strong> ${this.deliveries.getCompletedCount()} / ${this.deliveries.getTotalCount()}</div>
-          <div><strong>Time Remaining:</strong> ${Math.ceil(this.timeRemaining)}s</div>
-          <div><strong>Score:</strong> ${Math.round(this.currentScore)}</div>
+          <div class="score-row"><span>Base Delivery Score</span><strong>+${summary.baseScore}</strong></div>
+          <div class="score-row"><span>Time Bonus (${Math.ceil(this.timeRemaining)}s left)</span><strong>+${summary.timeBonus}</strong></div>
+          <div class="score-row"><span>Accuracy Bonus (${summary.accuracyPct}%)</span><strong>+${summary.accuracyBonus}</strong></div>
+          <div class="score-row"><span>Route Efficiency (${summary.efficiencyPct}%)</span><strong>+${summary.routeEfficiencyBonus}</strong></div>
+          <div class="score-row"><span>Clean Ride &amp; Switch Bonus</span><strong>+${summary.cleanRideBonus + summary.optionalSwitchBonus}</strong></div>
+          <div class="score-row penalty"><span>Collision &amp; Mistake Penalties</span><strong>-${summary.collisionPenalties + summary.wrongDeliveryPenalties + summary.wastePenalty}</strong></div>
+          <hr class="score-divider" />
+          <div class="score-row total"><span>Final Level Score (Rank ${summary.rating})</span><strong>${summary.finalScore}</strong></div>
+          <div class="score-row"><span>Cumulative Campaign Score</span><strong>${this.cumulativeScore}</strong></div>
         `;
+      }
+
+      const nextBtn = document.getElementById("btn-next-level");
+      if (nextBtn) {
+        nextBtn.textContent =
+          this.currentLevelIndex >= BM.LEVELS.length - 1 ? "View Final Victory" : "Next Level";
       }
       this.setState(GAME_STATES.LEVEL_COMPLETED);
     }
@@ -418,6 +447,9 @@
           }
         } else if (res && res.action === "wrong_delivery") {
           this.currentScore = Math.max(0, this.currentScore - res.penalty);
+        } else if (res && res.action === "switch") {
+          this.switchesActivatedCount += 1;
+          this.currentScore += 150;
         }
       }
 

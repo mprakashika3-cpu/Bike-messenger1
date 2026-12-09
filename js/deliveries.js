@@ -38,6 +38,78 @@
       return this.tasks.length;
     }
 
+    getAccuracyPercent() {
+      const done = this.getCompletedCount();
+      const totalAttempts = done + this.wrongAttemptsTotal;
+      if (totalAttempts === 0) return 100;
+      return Math.round((done / totalAttempts) * 100);
+    }
+
+    getRouteEfficiencyPercent() {
+      const completed = this.tasks.filter((t) => t.delivered && t.optimalDistance > 0);
+      if (completed.length === 0) return 100;
+      let sumRatio = 0;
+      for (const t of completed) {
+        const ratio = Math.min(1.0, t.optimalDistance / Math.max(1, t.legDistance));
+        sumRatio += ratio;
+      }
+      return Math.round((sumRatio / completed.length) * 100);
+    }
+
+    computeScoreSummary({
+      timeRemaining,
+      collisionsCount,
+      damageTaken,
+      switchesActivated,
+      boostWastedCount
+    }) {
+      const completed = this.getCompletedCount();
+      const baseScore = completed * 500;
+      const timeBonus = Math.round(timeRemaining * 18);
+      const accuracyPct = this.getAccuracyPercent();
+      const accuracyBonus = Math.max(0, Math.round((accuracyPct / 100) * 400) - this.wrongAttemptsTotal * 100);
+      const efficiencyPct = this.getRouteEfficiencyPercent();
+      const routeEfficiencyBonus = Math.round((efficiencyPct / 100) * 450);
+      const cleanRideBonus = collisionsCount === 0 ? 300 : Math.max(0, 150 - collisionsCount * 40);
+      const optionalSwitchBonus = (switchesActivated || 0) * 150;
+      const collisionPenalties = collisionsCount * 75 + Math.round(damageTaken * 2);
+      const wrongDeliveryPenalties = this.wrongAttemptsTotal * 150;
+      const wastePenalty = (boostWastedCount || 0) * 40;
+
+      const rawTotal =
+        baseScore +
+        timeBonus +
+        accuracyBonus +
+        routeEfficiencyBonus +
+        cleanRideBonus +
+        optionalSwitchBonus -
+        collisionPenalties -
+        wrongDeliveryPenalties -
+        wastePenalty;
+
+      const finalScore = Math.max(100, Math.round(rawTotal));
+      let rating = "C";
+      if (accuracyPct === 100 && collisionsCount <= 1 && timeRemaining >= 18) rating = "S";
+      else if (accuracyPct >= 85 && collisionsCount <= 3) rating = "A";
+      else if (accuracyPct >= 70) rating = "B";
+
+      return {
+        baseScore,
+        timeBonus,
+        accuracyPct,
+        accuracyBonus,
+        efficiencyPct,
+        routeEfficiencyBonus,
+        cleanRideBonus,
+        optionalSwitchBonus,
+        collisionPenalties,
+        wrongDeliveryPenalties,
+        wastePenalty,
+        finalScore,
+        rating
+      };
+    }
+
     isAllComplete() {
       return this.tasks.length > 0 && this.tasks.every((t) => t.delivered);
     }

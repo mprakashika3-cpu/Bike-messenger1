@@ -635,3 +635,33 @@ kbd {
   gap: 8px;
   font-size: 14px;
 }
+
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--text-muted);
+}
+
+.score-row strong {
+  color: #86efac;
+}
+
+.score-row.penalty strong {
+  color: #fca5a5;
+}
+
+.score-row.total {
+  font-size: 16px;
+  color: var(--text-main);
+}
+
+.score-row.total strong {
+  color: var(--accent-bright);
+}
+
+.score-divider {
+  border: none;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  margin: 2px 0;
+}
