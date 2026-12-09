@@ -91,6 +91,148 @@
           }
         });
       }
+
+      onClick("hud-pause-btn", () => {
+        if (this.engine.state === BM.GAME_STATES.PLAYING) {
+          this.engine.setState(BM.GAME_STATES.PAUSED);
+        } else if (this.engine.state === BM.GAME_STATES.PAUSED) {
+          this.engine.setState(BM.GAME_STATES.PLAYING);
+        }
+      });
+
+      onClick("hud-sound-btn", () => {
+        if (BM.audio && BM.audio.toggleMute) {
+          const muted = BM.audio.toggleMute();
+          this.updateSoundLabels(muted);
+        }
+      });
+
+      onClick("btn-start-level", () => {
+        if (this.engine.beginPlayAfterIntro) {
+          this.engine.beginPlayAfterIntro();
+        }
+      });
+
+      onClick("btn-resume", () => {
+        this.engine.setState(BM.GAME_STATES.PLAYING);
+      });
+
+      onClick("btn-pause-restart", () => {
+        this.engine.restartCurrentLevel();
+      });
+
+      onClick("btn-retry-level", () => {
+        this.engine.restartCurrentLevel();
+      });
+
+      onClick("btn-gameover-levels", () => {
+        this.engine.setState(BM.GAME_STATES.LEVEL_SELECT);
+      });
+
+      onClick("btn-replay-level", () => {
+        this.engine.restartCurrentLevel();
+      });
+
+      onClick("btn-next-level", () => {
+        if (this.engine.startNextLevel) {
+          this.engine.startNextLevel();
+        }
+      });
+
+      onClick("btn-victory-gallery", () => {
+        this.engine.setState(BM.GAME_STATES.CHARACTER_GALLERY);
+      });
+    }
+
+    formatTime(seconds) {
+      const s = Math.max(0, Math.ceil(seconds));
+      const mins = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+
+    updateHUD(engine) {
+      if (!engine.world || !engine.player || !engine.deliveries) return;
+      const cfg = engine.world.config;
+      const ch = BM.characters ? BM.characters.getCharacter(cfg.characterId) : null;
+
+      const lvlEl = document.getElementById("hud-level");
+      if (lvlEl) lvlEl.textContent = `LEVEL ${cfg.id} / ${BM.LEVELS.length}`;
+
+      const nameEl = document.getElementById("hud-character-name");
+      if (nameEl && ch) nameEl.textContent = ch.name;
+
+      const destEl = document.getElementById("hud-destination");
+      if (destEl) destEl.textContent = engine.deliveries.getDestinationStatusText();
+
+      const progEl = document.getElementById("hud-progress");
+      if (progEl) {
+        const done = engine.deliveries.getCompletedCount();
+        const total = engine.deliveries.getTotalCount();
+        const rem = total - done;
+        progEl.textContent = `Deliveries: ${done} / ${total} • Packages Left: ${rem}`;
+      }
+
+      const timerEl = document.getElementById("hud-timer");
+      if (timerEl) {
+        timerEl.textContent = this.formatTime(engine.timeRemaining);
+        timerEl.classList.toggle("is-warning", engine.timeRemaining <= 25 && engine.timeRemaining > 12);
+        timerEl.classList.toggle("is-critical", engine.timeRemaining <= 12);
+      }
+
+      const scoreEl = document.getElementById("hud-score");
+      if (scoreEl) scoreEl.textContent = String(Math.max(0, Math.round(engine.currentScore)));
+
+      const hpPct = Math.max(0, Math.round((engine.player.health / engine.player.maxHealth) * 100));
+      const hpBar = document.getElementById("hud-health-bar");
+      const hpVal = document.getElementById("hud-health-val");
+      if (hpBar) hpBar.style.width = `${hpPct}%`;
+      if (hpVal) hpVal.textContent = `${hpPct}%`;
+
+      const boostPct =
+        engine.player.maxBoostEnergy > 0
+          ? Math.max(0, Math.round((engine.player.boostEnergy / engine.player.maxBoostEnergy) * 100))
+          : 0;
+      const boostBar = document.getElementById("hud-boost-bar");
+      const boostVal = document.getElementById("hud-boost-val");
+      if (boostBar) boostBar.style.width = `${boostPct}%`;
+      if (boostVal) boostVal.textContent = `${boostPct}%`;
+
+      const speedEl = document.getElementById("hud-speed");
+      if (speedEl) speedEl.innerHTML = `${engine.player.getSpeedKmh()} <span>km/h</span>`;
+
+      const toastEl = document.getElementById("hud-feedback-toast");
+      if (toastEl) {
+        const fb = engine.deliveries.lastFeedback;
+        if (fb) {
+          toastEl.textContent = fb.text;
+          toastEl.className = `hud-feedback-toast is-visible kind-${fb.kind}`;
+        } else {
+          toastEl.className = "hud-feedback-toast";
+        }
+      }
+
+      const tutEl = document.getElementById("hud-tutorial-banner");
+      if (tutEl) {
+        const tutText = engine.getTutorialTip ? engine.getTutorialTip() : null;
+        if (tutText) {
+          tutEl.textContent = tutText;
+          tutEl.classList.add("is-visible");
+        } else {
+          tutEl.classList.remove("is-visible");
+        }
+      }
+
+      // Live character portrait mood in HUD
+      const pCanvas = document.getElementById("hud-portrait");
+      if (pCanvas && BM.characters && ch) {
+        const pCtx = pCanvas.getContext("2d");
+        let mood = "idle";
+        if (engine.player.flashTimer > 0) mood = "hurt";
+        else if (engine.player.celebrateTimer > 0) mood = "deliver";
+        else if (engine.player.isBoosting) mood = "boost";
+        BM.characters.renderPortrait(pCtx, ch.id, pCanvas.width, pCanvas.height, mood, engine.elapsedTime);
+      }
     }
 
     updateSoundLabels(muted) {

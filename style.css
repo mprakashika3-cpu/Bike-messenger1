@@ -397,10 +397,232 @@ kbd {
   inset: 0;
   display: none;
   pointer-events: none;
+  padding: 14px 18px;
 }
 
 .hud-overlay.is-active {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hud-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hud-card {
+  background: rgba(9, 14, 28, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  padding: 8px 12px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.hud-courier {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#hud-portrait {
+  border-radius: 10px;
+  border: 2px solid rgba(251, 191, 36, 0.55);
+}
+
+.hud-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.hud-value {
+  font-size: 16px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.hud-objective {
+  flex: 1;
+  min-width: 240px;
+}
+
+.hud-dest {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--accent-bright);
+}
+
+.hud-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.hud-timer-card,
+.hud-score-card {
+  min-width: 106px;
+  text-align: center;
+}
+
+.hud-timer {
+  font-size: 22px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #38bdf8;
+}
+
+.hud-timer.is-warning {
+  color: #fbbf24;
+}
+
+.hud-timer.is-critical {
+  color: #ef4444;
+  animation: pulseTimer 0.7s infinite alternate;
+}
+
+@keyframes pulseTimer {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+.hud-actions {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  font-size: 17px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-icon-btn:hover {
+  background: rgba(30, 41, 59, 0.95);
+}
+
+.hud-tutorial-banner {
+  align-self: center;
+  max-width: 680px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  display: none;
+}
+
+.hud-tutorial-banner.is-visible {
   display: block;
+}
+
+.hud-feedback-toast {
+  align-self: center;
+  padding: 8px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  display: none;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+}
+
+.hud-feedback-toast.is-visible {
+  display: block;
+}
+
+.hud-feedback-toast.kind-success {
+  background: rgba(22, 163, 74, 0.92);
+  color: #f0fdf4;
+}
+
+.hud-feedback-toast.kind-error {
+  background: rgba(220, 38, 38, 0.94);
+  color: #fef2f2;
+}
+
+.hud-feedback-toast.kind-boost,
+.hud-feedback-toast.kind-info {
+  background: rgba(2, 132, 199, 0.92);
+  color: #f0f9ff;
+}
+
+.hud-bottom {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.hud-meters {
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meter-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+}
+
+.meter-label,
+.meter-val {
+  font-size: 11px;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+.meter-track {
+  height: 10px;
+  background: rgba(30, 41, 59, 0.9);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.meter-fill {
+  height: 100%;
+  width: 100%;
+  transition: width 0.1s linear;
+}
+
+.meter-health {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+}
+
+.meter-boost {
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+}
+
+.hud-speed-card {
+  min-width: 112px;
+  text-align: center;
+}
+
+.hud-speed {
+  font-size: 20px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.hud-speed span {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 700;
 }
 
 .score-breakdown {

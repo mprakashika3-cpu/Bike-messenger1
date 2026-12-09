@@ -89,7 +89,61 @@
         </section>
 
         <!-- HUD -->
-        <div id="hud-overlay" class="hud-overlay"></div>
+        <div id="hud-overlay" class="hud-overlay">
+          <div class="hud-top">
+            <div class="hud-card hud-courier">
+              <canvas id="hud-portrait" width="52" height="52"></canvas>
+              <div class="hud-courier-meta">
+                <div id="hud-level" class="hud-label">LEVEL 1 / 6</div>
+                <div id="hud-character-name" class="hud-value">Chintu</div>
+              </div>
+            </div>
+
+            <div class="hud-card hud-objective">
+              <div class="hud-label">CURRENT OBJECTIVE</div>
+              <div id="hud-destination" class="hud-dest">Pickup: Parcel Hub</div>
+              <div id="hud-progress" class="hud-sub">Deliveries: 0 / 1 &bull; Remaining: 1</div>
+            </div>
+
+            <div class="hud-card hud-timer-card">
+              <div class="hud-label">TIME LEFT</div>
+              <div id="hud-timer" class="hud-timer">01:35</div>
+            </div>
+
+            <div class="hud-card hud-score-card">
+              <div class="hud-label">SCORE</div>
+              <div id="hud-score" class="hud-value">0</div>
+            </div>
+
+            <div class="hud-actions">
+              <button id="hud-sound-btn" class="hud-icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+              <button id="hud-pause-btn" class="hud-icon-btn" title="Pause (P)" aria-label="Pause Game">⏸</button>
+            </div>
+          </div>
+
+          <div id="hud-tutorial-banner" class="hud-tutorial-banner"></div>
+          <div id="hud-feedback-toast" class="hud-feedback-toast"></div>
+
+          <div class="hud-bottom">
+            <div class="hud-card hud-meters">
+              <div class="meter-row">
+                <span class="meter-label">BIKE HP</span>
+                <div class="meter-track"><div id="hud-health-bar" class="meter-fill meter-health"></div></div>
+                <span id="hud-health-val" class="meter-val">100%</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-label">BOOST</span>
+                <div class="meter-track"><div id="hud-boost-bar" class="meter-fill meter-boost"></div></div>
+                <span id="hud-boost-val" class="meter-val">100%</span>
+              </div>
+            </div>
+
+            <div class="hud-card hud-speed-card">
+              <div class="hud-label">SPEED</div>
+              <div id="hud-speed" class="hud-speed">0 <span>km/h</span></div>
+            </div>
+          </div>
+        </div>
 
         <!-- PAUSE -->
         <section id="screen-paused" class="screen-panel screen-center overlay-blur" aria-label="Paused">

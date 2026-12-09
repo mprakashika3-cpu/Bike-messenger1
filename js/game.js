@@ -48,7 +48,6 @@
         "Escape"
       ];
       if (gameKeys.includes(code)) {
-        // Prevent space/arrows from scrolling or activating focused UI buttons mid-ride
         if (code === "Space" || code.startsWith("Arrow")) {
           e.preventDefault();
         }
@@ -112,6 +111,20 @@
       this.stageEl = document.getElementById("canvas-stage");
       this.input = new InputManager();
 
+      this.currentLevelIndex = 0;
+      this.world = null;
+      this.player = null;
+      this.traffic = null;
+      this.deliveries = null;
+
+      this.timeRemaining = 90;
+      this.levelElapsed = 0;
+      this.currentScore = 0;
+      this.collisionsCount = 0;
+      this.damageTaken = 0;
+      this.sparks = [];
+      this.camera = { x: 0, y: 0, width: 1280, height: 720 };
+
       this.resizeCanvas = this.resizeCanvas.bind(this);
       this.loop = this.loop.bind(this);
     }
@@ -155,6 +168,11 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    attachUI(ui) {
+      this.ui = ui;
+      this.ui.init();
+    }
+
     setState(newState) {
       this.state = newState;
       if (this.ui) {
@@ -162,9 +180,140 @@
       }
     }
 
-    attachUI(ui) {
-      this.ui = ui;
-      this.ui.init();
+    startNextUnlockedLevel() {
+      this.loadLevel(this.currentLevelIndex, true);
+    }
+
+    startNextLevel() {
+      const nextIdx = this.currentLevelIndex + 1;
+      if (nextIdx < BM.LEVELS.length) {
+        this.loadLevel(nextIdx, true);
+      } else {
+        this.setState(GAME_STATES.VICTORY);
+      }
+    }
+
+    restartCurrentLevel() {
+      this.loadLevel(this.currentLevelIndex, false);
+    }
+
+    loadLevel(levelIndex, showIntro = true) {
+      const cfg = BM.LEVELS[levelIndex];
+      if (!cfg) return;
+      this.currentLevelIndex = levelIndex;
+
+      this.world = new BM.CityWorld(cfg);
+      this.player = new BM.PlayerBike({
+        x: cfg.spawn.x,
+        y: cfg.spawn.y,
+        angle: cfg.spawn.angle,
+        health: cfg.maxHealth,
+        boostEnergy: cfg.maxBoost,
+        maxBoostEnergy: cfg.maxBoost,
+        boostRegenRate: cfg.boostRegenRate,
+        characterId: cfg.characterId
+      });
+      this.traffic = new BM.TrafficManager(cfg.trafficConfig);
+      this.deliveries = new BM.DeliveryManager(cfg.deliveries);
+
+      this.timeRemaining = cfg.timeLimit;
+      this.levelElapsed = 0;
+      this.currentScore = 0;
+      this.collisionsCount = 0;
+      this.damageTaken = 0;
+      this.sparks = [];
+      this.updateCamera(1);
+
+      if (showIntro && this.ui) {
+        this.populateLevelIntro(cfg);
+        this.setState(GAME_STATES.LEVEL_INTRO);
+      } else {
+        this.setState(GAME_STATES.PLAYING);
+      }
+    }
+
+    beginPlayAfterIntro() {
+      this.setState(GAME_STATES.PLAYING);
+    }
+
+    populateLevelIntro(cfg) {
+      const ch = BM.characters ? BM.characters.getCharacter(cfg.characterId) : null;
+      const tagEl = document.getElementById("intro-level-tag");
+      const titleEl = document.getElementById("intro-level-title");
+      const charEl = document.getElementById("intro-character-name");
+      const briefEl = document.getElementById("intro-brief");
+      const objEl = document.getElementById("intro-objectives");
+
+      if (tagEl) tagEl.textContent = `LEVEL ${cfg.id} • ${cfg.difficulty.toUpperCase()}`;
+      if (titleEl) titleEl.textContent = cfg.title;
+      if (charEl && ch) charEl.textContent = `Courier: ${ch.name} — ${ch.archetype}`;
+      if (briefEl) briefEl.textContent = cfg.brief;
+      if (objEl) {
+        objEl.innerHTML =
+          `<strong>Deliveries:</strong> ${cfg.deliveries.length} &bull; ` +
+          `<strong>Time Limit:</strong> ${cfg.timeLimit}s &bull; ` +
+          `<strong>Bike:</strong> ${ch ? ch.bikeName : "Courier Bike"}`;
+      }
+    }
+
+    getTutorialTip() {
+      if (!this.world || this.world.config.id !== 1 || !this.deliveries) return null;
+      const task = this.deliveries.getCurrentTask();
+      if (!task) return null;
+      if (!task.pickedUp) {
+        return "Tutorial: Ride with WASD / Arrows (SPACE = Boost) to the yellow PICKUP zone and press E!";
+      }
+      return "Tutorial: Great! Follow the green arrow to Maple Cafe and press E to deliver the package!";
+    }
+
+    updateCamera(lerpFactor = 0.14) {
+      if (!this.player || !this.world) return;
+      const targetX = Math.max(
+        0,
+        Math.min(this.world.width - this.logicalWidth, this.player.x - this.logicalWidth / 2)
+      );
+      const targetY = Math.max(
+        0,
+        Math.min(this.world.height - this.logicalHeight, this.player.y - this.logicalHeight / 2)
+      );
+      this.camera.x += (targetX - this.camera.x) * lerpFactor;
+      this.camera.y += (targetY - this.camera.y) * lerpFactor;
+    }
+
+    spawnCollisionSparks(x, y, color = "#fbbf24") {
+      for (let i = 0; i < 10; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 140;
+        this.sparks.push({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life: 0.38,
+          maxLife: 0.38,
+          color
+        });
+      }
+    }
+
+    triggerGameOver(reason) {
+      const reasonEl = document.getElementById("gameover-reason");
+      if (reasonEl) reasonEl.textContent = reason;
+      if (BM.audio && BM.audio.playGameOver) BM.audio.playGameOver();
+      this.setState(GAME_STATES.GAME_OVER);
+    }
+
+    completeLevel() {
+      if (BM.audio && BM.audio.playLevelComplete) BM.audio.playLevelComplete();
+      const breakdownEl = document.getElementById("complete-breakdown");
+      if (breakdownEl) {
+        breakdownEl.innerHTML = `
+          <div><strong>Deliveries Completed:</strong> ${this.deliveries.getCompletedCount()} / ${this.deliveries.getTotalCount()}</div>
+          <div><strong>Time Remaining:</strong> ${Math.ceil(this.timeRemaining)}s</div>
+          <div><strong>Score:</strong> ${Math.round(this.currentScore)}</div>
+        `;
+      }
+      this.setState(GAME_STATES.LEVEL_COMPLETED);
     }
 
     loop(timestamp) {
@@ -195,15 +344,94 @@
           this.state === GAME_STATES.PAUSED ||
           this.state === GAME_STATES.GAME_OVER
         ) {
-          if (this.restartCurrentLevel) {
-            this.restartCurrentLevel();
-          }
+          this.restartCurrentLevel();
+        }
+      }
+
+      if (this.state === GAME_STATES.LEVEL_INTRO) {
+        const introCanvas = document.getElementById("introCharacterCanvas");
+        if (introCanvas && BM.characters && this.world) {
+          BM.characters.renderPortrait(
+            introCanvas.getContext("2d"),
+            this.world.config.characterId,
+            introCanvas.width,
+            introCanvas.height,
+            "happy",
+            this.elapsedTime
+          );
         }
       }
 
       if (this.state !== GAME_STATES.PLAYING) {
         this.input.clearJustPressed();
+        return;
       }
+
+      this.levelElapsed += dt;
+      this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+
+      if (this.timeRemaining <= 0 && !this.deliveries.isAllComplete()) {
+        this.triggerGameOver("Time expired before all packages were delivered!");
+        return;
+      }
+
+      // Surface physics
+      const surf = this.world.getSurfaceAt(this.player.x, this.player.y, this.player.angle);
+      this.player.surfaceMultiplier = surf.multiplier;
+      this.player.surfaceLabel = surf.label;
+      if (surf.oneWayPenalty && Math.abs(this.player.speed) > 70) {
+        this.deliveries.setFeedback("One-Way Street! Turn around for full speed!", "error");
+      }
+
+      const axes = this.input.getMovementAxes();
+      this.player.update(dt, axes, this.world);
+      this.traffic.update(dt, this.world);
+      this.deliveries.update(dt, this.player, this.world);
+
+      // Collisions
+      const worldHits = BM.collisions.resolveWorldCollisions(this.player, this.world);
+      const trafficHits = BM.collisions.resolveTrafficCollisions(this.player, this.traffic);
+      for (const hit of [...worldHits, ...trafficHits]) {
+        if (this.player.applyDamage(hit.damage, hit.nx * 8, hit.ny * 8)) {
+          this.collisionsCount += 1;
+          this.damageTaken += hit.damage;
+          this.currentScore = Math.max(0, this.currentScore - 75);
+          this.spawnCollisionSparks(this.player.x, this.player.y, "#ef4444");
+          this.deliveries.setFeedback(`Collision (${hit.type})! -${hit.damage} HP`, "error");
+          if (BM.audio && BM.audio.playCollision) BM.audio.playCollision();
+        }
+      }
+
+      if (this.player.health <= 0) {
+        this.triggerGameOver("Bicycle wrecked! Too many collisions.");
+        return;
+      }
+
+      // Interaction [E]
+      if (this.input.consumePress("KeyE")) {
+        const res = this.deliveries.tryInteract(this.player, this.world, this.levelElapsed);
+        if (res && res.action === "delivery") {
+          this.currentScore += 500;
+          if (this.deliveries.isAllComplete()) {
+            this.completeLevel();
+            return;
+          }
+        } else if (res && res.action === "wrong_delivery") {
+          this.currentScore = Math.max(0, this.currentScore - res.penalty);
+        }
+      }
+
+      // Sparks update
+      for (const sp of this.sparks) {
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.life -= dt;
+      }
+      this.sparks = this.sparks.filter((s) => s.life > 0);
+
+      this.updateCamera(0.16);
+      if (this.ui) this.ui.updateHUD(this);
+      this.input.clearJustPressed();
     }
 
     render() {
@@ -211,13 +439,46 @@
       const w = this.logicalWidth;
       const h = this.logicalHeight;
 
+      ctx.clearRect(0, 0, w, h);
+
+      if (this.state === GAME_STATES.PLAYING || this.state === GAME_STATES.PAUSED) {
+        if (this.world && this.player) {
+          ctx.save();
+          ctx.translate(-this.camera.x, -this.camera.y);
+          this.world.render(ctx, this.camera, this.elapsedTime);
+          this.deliveries.render(ctx, this.elapsedTime, this.player);
+          this.traffic.render(ctx);
+          this.player.render(ctx);
+
+          // Sparks
+          for (const sp of this.sparks) {
+            ctx.fillStyle = sp.color;
+            ctx.globalAlpha = sp.life / sp.maxLife;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // Nearby interaction prompt bubble above bike
+          const prompt = this.deliveries.getNearbyPrompt(this.player, this.world);
+          if (prompt) {
+            this.renderPromptBubble(ctx, this.player.x, this.player.y - 34, prompt.label, prompt.type);
+          }
+          ctx.restore();
+
+          this.renderMinimap(ctx);
+          return;
+        }
+      }
+
+      // Menu / non-gameplay animated background
       const grad = ctx.createLinearGradient(0, 0, w, h);
       grad.addColorStop(0, "#0f172a");
       grad.addColorStop(1, "#1e293b");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle animated road grid backdrop
       ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
       ctx.lineWidth = 1;
       const offset = (this.elapsedTime * 32) % 64;
@@ -239,8 +500,73 @@
       }
     }
 
+    renderPromptBubble(ctx, x, y, text, type) {
+      ctx.save();
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 20;
+      ctx.fillStyle = type === "wrong-dropoff" ? "rgba(185, 28, 28, 0.94)" : "rgba(15, 23, 42, 0.94)";
+      ctx.strokeStyle = type === "dropoff" ? "#4ade80" : "#fbbf24";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x - bw / 2, y - 14, bw, 24, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f8fafc";
+      ctx.textAlign = "center";
+      ctx.fillText(text, x, y + 2);
+      ctx.restore();
+    }
+
+    renderMinimap(ctx) {
+      if (!this.world || !this.player || !this.deliveries) return;
+      const mw = 190;
+      const mh = Math.round((this.world.height / this.world.width) * mw);
+      const mx = this.logicalWidth - mw - 18;
+      const my = this.logicalHeight - mh - 18;
+      const sx = mw / this.world.width;
+      const sy = mh / this.world.height;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 13, 24, 0.85)";
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(mx - 4, my - 4, mw + 8, mh + 8, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#1e293b";
+      for (const r of this.world.roads) {
+        ctx.fillRect(mx + r.x * sx, my + r.y * sy, r.w * sx, r.h * sy);
+      }
+      ctx.fillStyle = "#38bdf8";
+      for (const a of this.world.alleys) {
+        ctx.fillRect(mx + a.x * sx, my + a.y * sy, Math.max(2, a.w * sx), Math.max(2, a.h * sy));
+      }
+      ctx.fillStyle = "#ef4444";
+      for (const rb of this.world.roadblocks) {
+        if (!rb.opened) {
+          ctx.fillRect(mx + rb.x * sx, my + rb.y * sy, Math.max(3, rb.w * sx), Math.max(3, rb.h * sy));
+        }
+      }
+
+      const target = this.deliveries.getActiveTarget();
+      if (target) {
+        ctx.fillStyle = target.kind === "pickup" ? "#fbbf24" : "#22c55e";
+        ctx.beginPath();
+        ctx.arc(mx + target.x * sx, my + target.y * sy, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.arc(mx + this.player.x * sx, my + this.player.y * sy, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     renderMenuBackdrop(ctx, w, h) {
-      // Animated city road lanes and cycling silhouettes for main menu backdrop
       const roadY = h * 0.74;
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(0, roadY - 70, w, 140);
@@ -255,20 +581,17 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Moving stylized courier bicycle silhouette
       const bikeX = ((this.elapsedTime * 210) % (w + 180)) - 90;
       const bikeY = roadY + 22;
       ctx.save();
       ctx.translate(bikeX, bikeY);
 
-      // Speed trail
       const trailGrad = ctx.createLinearGradient(-110, 0, 0, 0);
       trailGrad.addColorStop(0, "rgba(56, 189, 248, 0)");
       trailGrad.addColorStop(1, "rgba(56, 189, 248, 0.45)");
       ctx.fillStyle = trailGrad;
       ctx.fillRect(-110, -8, 110, 16);
 
-      // Wheels
       ctx.strokeStyle = "#e2e8f0";
       ctx.lineWidth = 3;
       [-22, 22].forEach((wx) => {
@@ -277,7 +600,6 @@
         ctx.stroke();
       });
 
-      // Frame & courier silhouette
       ctx.strokeStyle = "#fbbf24";
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -288,7 +610,6 @@
       ctx.lineTo(4, 0);
       ctx.stroke();
 
-      // Rider torso & helmet
       ctx.fillStyle = "#f97316";
       ctx.beginPath();
       ctx.arc(-2, -26, 9, 0, Math.PI * 2);
