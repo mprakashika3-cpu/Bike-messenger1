@@ -1,0 +1,421 @@
+(function () {
+  "use strict";
+
+  const BM = (window.BikeMessenger = window.BikeMessenger || {});
+
+  function pointInRect(px, py, r) {
+    return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+  }
+
+  class CityWorld {
+    constructor(levelConfig) {
+      this.config = levelConfig;
+      this.width = levelConfig.width || 1600;
+      this.height = levelConfig.height || 1000;
+      this.roads = levelConfig.roads || [];
+      this.alleys = levelConfig.alleys || [];
+      this.buildings = levelConfig.buildings || [];
+      this.trees = levelConfig.trees || [];
+      this.streetlights = levelConfig.streetlights || [];
+      this.roadblocks = (levelConfig.roadblocks || []).map((b) => ({ ...b }));
+      this.constructionZones = levelConfig.constructionZones || [];
+      this.movingBarriers = (levelConfig.movingBarriers || []).map((mb) => ({
+        ...mb,
+        x: mb.baseX,
+        y: mb.baseY,
+        phase: mb.phase || 0
+      }));
+      this.switches = (levelConfig.switches || []).map((sw) => ({
+        ...sw,
+        active: Boolean(sw.initialActive)
+      }));
+      this.trafficLights = (levelConfig.trafficLights || []).map((tl) => ({
+        ...tl,
+        timer: tl.offset || 0,
+        state: tl.initialState || "green"
+      }));
+      this.boostPickups = (levelConfig.boostPickups || []).map((bp) => ({
+        ...bp,
+        collected: false,
+        respawnTimer: 0
+      }));
+    }
+
+    getSurfaceAt(x, y, headingAngle) {
+      for (const cz of this.constructionZones) {
+        if (pointInRect(x, y, cz)) {
+          return { multiplier: 0.56, label: "construction", oneWayPenalty: false };
+        }
+      }
+      for (const alley of this.alleys) {
+        if (pointInRect(x, y, alley)) {
+          return { multiplier: 0.9, label: "alley", oneWayPenalty: false };
+        }
+      }
+      for (const road of this.roads) {
+        if (pointInRect(x, y, road)) {
+          let oneWayPenalty = false;
+          if (road.oneWay) {
+            const vx = Math.cos(headingAngle);
+            const vy = Math.sin(headingAngle);
+            const dot = vx * road.oneWay.dx + vy * road.oneWay.dy;
+            if (dot < -0.35) {
+              oneWayPenalty = true;
+            }
+          }
+          return {
+            multiplier: oneWayPenalty ? 0.62 : 1.0,
+            label: oneWayPenalty ? "wrong-way" : "road",
+            oneWayPenalty
+          };
+        }
+      }
+      return { multiplier: 0.78, label: "sidewalk", oneWayPenalty: false };
+    }
+
+    render(ctx, camera, time) {
+      const viewX = camera.x;
+      const viewY = camera.y;
+      const viewW = camera.width;
+      const viewH = camera.height;
+
+      // Sidewalk / city ground base
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      // Subtle sidewalk paving grid
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.1)";
+      ctx.lineWidth = 1;
+      const startGX = Math.floor(viewX / 48) * 48;
+      const endGX = Math.min(this.width, viewX + viewW + 48);
+      const startGY = Math.floor(viewY / 48) * 48;
+      const endGY = Math.min(this.height, viewY + viewH + 48);
+
+      for (let gx = startGX; gx <= endGX; gx += 48) {
+        ctx.beginPath();
+        ctx.moveTo(gx, startGY);
+        ctx.lineTo(gx, endGY);
+        ctx.stroke();
+      }
+      for (let gy = startGY; gy <= endGY; gy += 48) {
+        ctx.beginPath();
+        ctx.moveTo(startGX, gy);
+        ctx.lineTo(endGX, gy);
+        ctx.stroke();
+      }
+
+      // Alleys / shortcuts
+      for (const alley of this.alleys) {
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(alley.x, alley.y, alley.w, alley.h);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.strokeRect(alley.x + 2, alley.y + 2, alley.w - 4, alley.h - 4);
+        ctx.setLineDash([]);
+
+        if (alley.label) {
+          ctx.fillStyle = "rgba(125, 211, 252, 0.78)";
+          ctx.font = "bold 11px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(alley.label, alley.x + alley.w / 2, alley.y + alley.h / 2 + 4);
+        }
+      }
+
+      // Roads (curb border + asphalt)
+      for (const road of this.roads) {
+        ctx.fillStyle = "#64748b";
+        ctx.fillRect(road.x - 4, road.y - 4, road.w + 8, road.h + 8);
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(road.x, road.y, road.w, road.h);
+      }
+
+      // Road lane markings & one-way arrows
+      for (const road of this.roads) {
+        const isHorizontal = road.w >= road.h;
+        ctx.strokeStyle = road.oneWay ? "rgba(56, 189, 248, 0.45)" : "rgba(250, 204, 21, 0.55)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([18, 16]);
+        ctx.beginPath();
+        if (isHorizontal) {
+          ctx.moveTo(road.x + 12, road.y + road.h / 2);
+          ctx.lineTo(road.x + road.w - 12, road.y + road.h / 2);
+        } else {
+          ctx.moveTo(road.x + road.w / 2, road.y + 12);
+          ctx.lineTo(road.x + road.w / 2, road.y + road.h - 12);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (road.oneWay) {
+          this.drawOneWayArrows(ctx, road);
+        }
+      }
+
+      // Construction zones
+      for (const cz of this.constructionZones) {
+        ctx.fillStyle = "rgba(245, 158, 11, 0.25)";
+        ctx.fillRect(cz.x, cz.y, cz.w, cz.h);
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cz.x, cz.y, cz.w, cz.h);
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("WORK ZONE", cz.x + cz.w / 2, cz.y + cz.h / 2 + 4);
+      }
+
+      // Roadblocks (some toggleable by switch!)
+      for (const rb of this.roadblocks) {
+        if (rb.opened) continue;
+        ctx.fillStyle = "#b91c1c";
+        ctx.fillRect(rb.x, rb.y, rb.w, rb.h);
+        ctx.fillStyle = "#fef08a";
+        const stripeStep = 14;
+        for (let sx = rb.x; sx < rb.x + rb.w; sx += stripeStep) {
+          ctx.fillRect(sx, rb.y + 2, Math.min(6, rb.x + rb.w - sx), rb.h - 4);
+        }
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rb.x, rb.y, rb.w, rb.h);
+      }
+
+      // Moving barriers
+      for (const mb of this.movingBarriers) {
+        ctx.fillStyle = "#f97316";
+        ctx.fillRect(mb.x, mb.y, mb.w, mb.h);
+        ctx.strokeStyle = "#fff7ed";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(mb.x, mb.y, mb.w, mb.h);
+      }
+
+      // Boost pickups
+      for (const bp of this.boostPickups) {
+        if (bp.collected) continue;
+        const pulse = 1 + Math.sin(time * 6) * 0.14;
+        ctx.save();
+        ctx.translate(bp.x, bp.y);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(2, -10);
+        ctx.lineTo(-6, 1);
+        ctx.lineTo(0, 1);
+        ctx.lineTo(-2, 10);
+        ctx.lineTo(6, -1);
+        ctx.lineTo(0, -1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Environmental switches
+      for (const sw of this.switches) {
+        const pulse = Math.sin(time * 5) * 3;
+        ctx.save();
+        ctx.translate(sw.x, sw.y);
+        ctx.strokeStyle = sw.active ? "#22c55e" : "#f59e0b";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18 + pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = sw.active ? "#22c55e" : "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 10px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(sw.label || "SWITCH", 0, -24);
+        ctx.restore();
+      }
+
+      // Traffic lights
+      for (const tl of this.trafficLights) {
+        ctx.save();
+        ctx.translate(tl.x, tl.y);
+        ctx.fillStyle = "#020617";
+        ctx.beginPath();
+        ctx.roundRect(-10, -20, 20, 40, 5);
+        ctx.fill();
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = tl.state === "red" ? "#ef4444" : "#450a0a";
+        ctx.beginPath();
+        ctx.arc(0, -9, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = tl.state === "green" ? "#22c55e" : "#052e16";
+        ctx.beginPath();
+        ctx.arc(0, 9, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Buildings with roof depth & labels
+      for (const b of this.buildings) {
+        // Drop shadow
+        ctx.fillStyle = "rgba(2, 6, 23, 0.35)";
+        ctx.fillRect(b.x + 6, b.y + 6, b.w, b.h);
+
+        ctx.fillStyle = b.color || "#475569";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+
+        // Roof inset
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.fillRect(b.x + 8, b.y + 8, Math.max(8, b.w - 16), Math.max(8, b.h - 16));
+
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+
+        if (b.label) {
+          ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+          ctx.font = "bold 12px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 4);
+        }
+      }
+
+      // Trees
+      for (const t of this.trees) {
+        ctx.fillStyle = "rgba(2, 6, 23, 0.3)";
+        ctx.beginPath();
+        ctx.arc(t.x + 4, t.y + 4, t.r || 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#15803d";
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.r || 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.arc(t.x - 3, t.y - 3, (t.r || 16) * 0.62, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Streetlights
+      for (const sl of this.streetlights) {
+        ctx.fillStyle = "rgba(253, 224, 71, 0.14)";
+        ctx.beginPath();
+        ctx.arc(sl.x, sl.y, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(sl.x, sl.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawOneWayArrows(ctx, road) {
+      const { dx, dy } = road.oneWay;
+      const angle = Math.atan2(dy, dx);
+      const count = Math.max(2, Math.floor(Math.max(road.w, road.h) / 140));
+      ctx.save();
+      ctx.fillStyle = "rgba(56, 189, 248, 0.72)";
+      for (let i = 1; i <= count; i++) {
+        const t = i / (count + 1);
+        const ax = road.w >= road.h ? road.x + road.w * t : road.x + road.w / 2;
+        const ay = road.h > road.w ? road.y + road.h * t : road.y + road.h / 2;
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-6, -7);
+        ctx.lineTo(-3, 0);
+        ctx.lineTo(-6, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+
+  const LEVELS = [
+    {
+      id: 1,
+      title: "First Delivery",
+      difficulty: "Easy",
+      characterId: "chintu",
+      width: 1400,
+      height: 920,
+      timeLimit: 95,
+      maxHealth: 100,
+      maxBoost: 100,
+      boostRegenRate: 18,
+      spawn: { x: 140, y: 200, angle: 0 },
+      brief:
+        "Welcome to Sunny Suburbs! Ride your BMX to the Parcel Hub, grab the package, and deliver it safely to Maple Cafe.",
+      tutorialSteps: [
+        "Hold W or Up Arrow to pedal forward; S / Down to brake.",
+        "Use A / D or Left / Right Arrows to steer smoothly around blocks.",
+        "Hold SPACE for a quick speed boost!",
+        "Stop near the yellow PICKUP zone and press E to collect your parcel.",
+        "Follow the GPS arrow to Maple Cafe and press E to deliver!"
+      ],
+      roads: [
+        { x: 60, y: 150, w: 1280, h: 100 },
+        { x: 60, y: 450, w: 1280, h: 100 },
+        { x: 60, y: 740, w: 1280, h: 100 },
+        { x: 100, y: 150, w: 100, h: 690 },
+        { x: 640, y: 150, w: 100, h: 690 },
+        { x: 1180, y: 150, w: 100, h: 690 }
+      ],
+      alleys: [],
+      buildings: [
+        { x: 240, y: 280, w: 360, h: 140, color: "#4f46e5", label: "Sunny Apartments" },
+        { x: 780, y: 280, w: 360, h: 140, color: "#0d9488", label: "Toy Corner" },
+        { x: 240, y: 580, w: 360, h: 130, color: "#b45309", label: "Book Nook" },
+        { x: 780, y: 580, w: 360, h: 130, color: "#be185d", label: "Maple Cafe" }
+      ],
+      trees: [
+        { x: 420, y: 95, r: 18 },
+        { x: 960, y: 95, r: 18 },
+        { x: 420, y: 880, r: 18 },
+        { x: 960, y: 880, r: 18 }
+      ],
+      streetlights: [
+        { x: 210, y: 140 },
+        { x: 750, y: 140 },
+        { x: 1170, y: 440 },
+        { x: 210, y: 730 }
+      ],
+      roadblocks: [],
+      constructionZones: [],
+      movingBarriers: [],
+      switches: [],
+      trafficLights: [],
+      boostPickups: [{ x: 690, y: 500 }],
+      trafficConfig: { vehicles: [{ path: [{ x: 150, y: 515 }, { x: 1230, y: 515 }], speed: 115, color: "#38bdf8" }], pedestrians: [] },
+      deliveries: [
+        {
+          id: "L1-D1",
+          packageName: "Warm Croissant Box",
+          pickup: { x: 690, y: 200, label: "Parcel Hub" },
+          dropoff: { x: 1230, y: 790, label: "Maple Cafe" },
+          wrongDropoffs: [{ x: 150, y: 790, label: "Book Nook" }],
+          optimalDistance: 1130
+        }
+      ]
+    }
+  ];
+
+  BM.CityWorld = CityWorld;
+  BM.LEVELS = LEVELS;
+})();
