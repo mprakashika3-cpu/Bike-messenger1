@@ -546,6 +546,108 @@
           optimalDistance: 1480
         }
       ]
+    },
+    {
+      id: 3,
+      title: "Shortcut Challenge",
+      difficulty: "Medium",
+      characterId: "sheru",
+      width: 1800,
+      height: 1140,
+      timeLimit: 115,
+      maxHealth: 95,
+      maxBoost: 85,
+      boostRegenRate: 6,
+      spawn: { x: 160, y: 170, angle: 0 },
+      brief:
+        "Sheru knows every alley in Midtown! Roadblocks seal the main avenues and one-way streets guard the grid — thread the narrow alley shortcuts to beat the clock.",
+      roads: [
+        { x: 90, y: 120, w: 1620, h: 100, oneWay: { dx: 1, dy: 0 } },
+        { x: 90, y: 490, w: 1620, h: 100 },
+        { x: 90, y: 920, w: 1620, h: 100, oneWay: { dx: -1, dy: 0 } },
+        { x: 110, y: 120, w: 100, h: 900 },
+        { x: 540, y: 120, w: 100, h: 900 },
+        { x: 980, y: 120, w: 100, h: 900 },
+        { x: 1580, y: 120, w: 100, h: 900 }
+      ],
+      alleys: [
+        { x: 780, y: 215, w: 58, h: 710, label: "NORTH-SOUTH ALLEY" },
+        { x: 635, y: 720, w: 950, h: 52, label: "EAST-WEST SHORTCUT" }
+      ],
+      buildings: [
+        { x: 240, y: 250, w: 270, h: 210, color: "#0f766e", label: "Vinyl Records" },
+        { x: 670, y: 250, w: 100, h: 210, color: "#334155", label: "Loft A" },
+        { x: 850, y: 250, w: 100, h: 210, color: "#334155", label: "Loft B" },
+        { x: 1110, y: 250, w: 430, h: 210, color: "#1d4ed8", label: "Tech Exchange" },
+        { x: 240, y: 620, w: 270, h: 270, color: "#9333ea", label: "Neon Arcade" },
+        { x: 670, y: 620, w: 100, h: 90, color: "#475569", label: "Kiosk" },
+        { x: 850, y: 620, w: 100, h: 90, color: "#475569", label: "Studio" },
+        { x: 670, y: 785, w: 100, h: 105, color: "#475569", label: "Garage" },
+        { x: 850, y: 785, w: 100, h: 105, color: "#475569", label: "Tailor" },
+        { x: 1110, y: 620, w: 430, h: 90, color: "#b45309", label: "Espresso Bar" },
+        { x: 1110, y: 785, w: 430, h: 105, color: "#be123c", label: "Print Works" }
+      ],
+      trees: [
+        { x: 420, y: 70, r: 16 },
+        { x: 1200, y: 70, r: 16 },
+        { x: 420, y: 1070, r: 16 },
+        { x: 1200, y: 1070, r: 16 }
+      ],
+      streetlights: [
+        { x: 525, y: 475 },
+        { x: 965, y: 475 },
+        { x: 1565, y: 475 }
+      ],
+      roadblocks: [
+        { id: "L3-RB1", x: 540, y: 310, w: 100, h: 26 },
+        { id: "L3-RB2", x: 980, y: 690, w: 100, h: 26 },
+        { id: "L3-RB3", x: 1320, y: 490, w: 26, h: 100 }
+      ],
+      constructionZones: [],
+      movingBarriers: [],
+      switches: [],
+      trafficLights: [],
+      boostPickups: [
+        { x: 809, y: 360, amount: 35, respawnTime: 16 },
+        { x: 1250, y: 746, amount: 35, respawnTime: 16 }
+      ],
+      trafficConfig: {
+        vehicles: [
+          { path: [{ x: 160, y: 170 }, { x: 1620, y: 170 }], loop: true, speed: 175, color: "#0ea5e9" },
+          { path: [{ x: 1620, y: 970 }, { x: 160, y: 970 }], loop: true, speed: 175, color: "#f97316" },
+          { path: [{ x: 1630, y: 200 }, { x: 1630, y: 940 }], loop: false, speed: 150, color: "#eab308" }
+        ],
+        pedestrians: [
+          { path: [{ x: 240, y: 472 }, { x: 510, y: 472 }], speed: 52, color: "#ec4899" },
+          { path: [{ x: 1110, y: 605 }, { x: 1480, y: 605 }], speed: 50, color: "#38bdf8" }
+        ]
+      },
+      deliveries: [
+        {
+          id: "L3-D1",
+          packageName: "Master Vinyl LP",
+          pickup: { x: 160, y: 540, label: "Vinyl Records" },
+          dropoff: { x: 1630, y: 170, label: "Tech Exchange" },
+          wrongDropoffs: [{ x: 1630, y: 970, label: "Print Works" }],
+          optimalDistance: 1650
+        },
+        {
+          id: "L3-D2",
+          packageName: "Circuit Blueprints",
+          pickup: { x: 1630, y: 170, label: "Tech Exchange" },
+          dropoff: { x: 809, y: 746, label: "Midtown Alley Hub" },
+          wrongDropoffs: [{ x: 590, y: 970, label: "Neon Arcade" }],
+          optimalDistance: 1180
+        },
+        {
+          id: "L3-D3",
+          packageName: "Urgent Press Proofs",
+          pickup: { x: 809, y: 746, label: "Midtown Alley Hub" },
+          dropoff: { x: 160, y: 970, label: "Neon Arcade" },
+          wrongDropoffs: [{ x: 1030, y: 540, label: "Espresso Bar" }],
+          optimalDistance: 920
+        }
+      ]
     }
   ];
 
