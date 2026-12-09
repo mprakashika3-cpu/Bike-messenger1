@@ -771,6 +771,136 @@
           optimalDistance: 920
         }
       ]
+    },
+    {
+      id: 5,
+      title: "Extreme Delivery",
+      difficulty: "Hard",
+      characterId: "hayate",
+      width: 2040,
+      height: 1260,
+      timeLimit: 132,
+      maxHealth: 80,
+      maxBoost: 70,
+      boostRegenRate: 0,
+      spawn: { x: 160, y: 175, angle: 0 },
+      brief:
+        "Hayate enters the Neon Financial Grid! With strict boost caps, limited bike durability, moving security barriers, and one-way avenues, every turn counts.",
+      roads: [
+        { x: 90, y: 125, w: 1860, h: 100, oneWay: { dx: 1, dy: 0 } },
+        { x: 90, y: 520, w: 1860, h: 110 },
+        { x: 90, y: 1000, w: 1860, h: 105, oneWay: { dx: -1, dy: 0 } },
+        { x: 110, y: 125, w: 100, h: 980 },
+        { x: 610, y: 125, w: 100, h: 980 },
+        { x: 1210, y: 125, w: 100, h: 980 },
+        { x: 1830, y: 125, w: 100, h: 980 }
+      ],
+      alleys: [
+        { x: 920, y: 220, w: 56, h: 785, label: "NINJA PASS" },
+        { x: 205, y: 770, w: 1630, h: 54, label: "UNDERPASS SHORTCUT" }
+      ],
+      buildings: [
+        { x: 240, y: 255, w: 340, h: 235, color: "#1e1b4b", label: "Dojo Hall" },
+        { x: 740, y: 255, w: 155, h: 235, color: "#334155", label: "Vault West" },
+        { x: 1000, y: 255, w: 180, h: 235, color: "#0f766e", label: "Cyber Hub" },
+        { x: 1340, y: 255, w: 460, h: 235, color: "#4338ca", label: "Apex Spire" },
+        { x: 240, y: 655, w: 340, h: 95, color: "#b45309", label: "Noodle House" },
+        { x: 240, y: 845, w: 340, h: 125, color: "#9333ea", label: "Lantern Market" },
+        { x: 740, y: 655, w: 155, h: 95, color: "#475569", label: "Relay Post" },
+        { x: 1000, y: 655, w: 180, h: 95, color: "#475569", label: "Watchhouse" },
+        { x: 740, y: 845, w: 155, h: 125, color: "#be123c", label: "Crimson Loft" },
+        { x: 1000, y: 845, w: 180, h: 125, color: "#0369a1", label: "Harbor Gate" },
+        { x: 1340, y: 655, w: 460, h: 95, color: "#047857", label: "Zen Gardens" },
+        { x: 1340, y: 845, w: 460, h: 125, color: "#334155", label: "Freight Yard" }
+      ],
+      trees: [
+        { x: 420, y: 75, r: 16 },
+        { x: 1000, y: 75, r: 16 },
+        { x: 1580, y: 75, r: 16 },
+        { x: 420, y: 1170, r: 16 },
+        { x: 1580, y: 1170, r: 16 }
+      ],
+      streetlights: [
+        { x: 595, y: 505 },
+        { x: 1195, y: 505 },
+        { x: 1815, y: 505 }
+      ],
+      roadblocks: [
+        { id: "L5-RB1", x: 1210, y: 680, w: 100, h: 24 },
+        { id: "L5-RB2", x: 610, y: 340, w: 100, h: 24 }
+      ],
+      constructionZones: [
+        { x: 1450, y: 525, w: 220, h: 98 }
+      ],
+      movingBarriers: [
+        { baseX: 390, baseY: 545, w: 32, h: 64, axis: "y", range: 34, speed: 2.2, phase: 0 },
+        { baseX: 932, baseY: 360, w: 32, h: 22, axis: "x", range: 36, speed: 2.4, phase: 1.2 },
+        { baseX: 1520, baseY: 1020, w: 30, h: 64, axis: "y", range: 34, speed: 2.5, phase: 2.1 }
+      ],
+      switches: [
+        {
+          id: "L5-SW1",
+          x: 1165,
+          y: 495,
+          label: "Gate Key",
+          targetRoadblockId: "L5-RB1"
+        }
+      ],
+      trafficLights: [
+        { id: "L5-TL1", x: 695, y: 575, initialState: "green", period: 4.5 }
+      ],
+      boostPickups: [
+        { x: 948, y: 797, amount: 35, respawnTime: 0 },
+        { x: 1880, y: 575, amount: 35, respawnTime: 0 }
+      ],
+      trafficConfig: {
+        vehicles: [
+          { path: [{ x: 170, y: 175 }, { x: 1880, y: 175 }], loop: true, speed: 205, color: "#ef4444" },
+          { path: [{ x: 1880, y: 555 }, { x: 170, y: 555 }], loop: false, speed: 200, color: "#f59e0b", trafficLightId: "L5-TL1" },
+          { path: [{ x: 170, y: 595 }, { x: 1880, y: 595 }], loop: false, speed: 190, color: "#38bdf8", trafficLightId: "L5-TL1" },
+          { path: [{ x: 1880, y: 1052 }, { x: 170, y: 1052 }], loop: true, speed: 210, color: "#a855f7" },
+          { path: [{ x: 1880, y: 180 }, { x: 1880, y: 1050 }], loop: false, speed: 185, color: "#eab308", width: 58, height: 28 }
+        ],
+        pedestrians: [
+          { path: [{ x: 240, y: 240 }, { x: 560, y: 240 }], speed: 58, color: "#f43f5e" },
+          { path: [{ x: 1000, y: 505 }, { x: 1180, y: 505 }], speed: 56, color: "#38bdf8" },
+          { path: [{ x: 1350, y: 640 }, { x: 1760, y: 640 }], speed: 60, color: "#22c55e" }
+        ]
+      },
+      deliveries: [
+        {
+          id: "L5-D1",
+          packageName: "Encrypted Scroll",
+          pickup: { x: 160, y: 575, label: "Dojo Hall" },
+          dropoff: { x: 1260, y: 175, label: "Apex Spire" },
+          wrongDropoffs: [{ x: 1880, y: 175, label: "Cyber Hub" }],
+          optimalDistance: 1450
+        },
+        {
+          id: "L5-D2",
+          packageName: "Server Blade Pack",
+          pickup: { x: 1260, y: 175, label: "Apex Spire" },
+          dropoff: { x: 1880, y: 797, label: "Zen Gardens" },
+          wrongDropoffs: [{ x: 1880, y: 1052, label: "Freight Yard" }],
+          optimalDistance: 1220
+        },
+        {
+          id: "L5-D3",
+          packageName: "Bonsai Specimen",
+          pickup: { x: 1880, y: 797, label: "Zen Gardens" },
+          dropoff: { x: 660, y: 1052, label: "Crimson Loft" },
+          wrongDropoffs: [{ x: 160, y: 1052, label: "Lantern Market" }],
+          optimalDistance: 1480
+        },
+        {
+          id: "L5-D4",
+          packageName: "Harbor Manifest",
+          pickup: { x: 660, y: 1052, label: "Crimson Loft" },
+          dropoff: { x: 160, y: 1052, label: "Lantern Market" },
+          wrongDropoffs: [{ x: 160, y: 575, label: "Noodle House" }],
+          optimalDistance: 500
+        }
+      ]
     }
   ];
 
