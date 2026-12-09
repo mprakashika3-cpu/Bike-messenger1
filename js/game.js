@@ -15,6 +15,90 @@
     VICTORY: "VICTORY"
   };
 
+  class InputManager {
+    constructor() {
+      this.keys = new Set();
+      this.justPressed = new Set();
+      this._boundDown = this.onKeyDown.bind(this);
+      this._boundUp = this.onKeyUp.bind(this);
+      this._boundBlur = this.onBlur.bind(this);
+    }
+
+    attach() {
+      window.addEventListener("keydown", this._boundDown);
+      window.addEventListener("keyup", this._boundUp);
+      window.addEventListener("blur", this._boundBlur);
+    }
+
+    onKeyDown(e) {
+      const code = e.code;
+      const gameKeys = [
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Space",
+        "KeyW",
+        "KeyA",
+        "KeyS",
+        "KeyD",
+        "KeyE",
+        "KeyP",
+        "KeyR",
+        "Escape"
+      ];
+      if (gameKeys.includes(code)) {
+        // Prevent space/arrows from scrolling or activating focused UI buttons mid-ride
+        if (code === "Space" || code.startsWith("Arrow")) {
+          e.preventDefault();
+        }
+      }
+      if (!this.keys.has(code)) {
+        this.justPressed.add(code);
+      }
+      this.keys.add(code);
+    }
+
+    onKeyUp(e) {
+      this.keys.delete(e.code);
+    }
+
+    onBlur() {
+      this.keys.clear();
+      this.justPressed.clear();
+    }
+
+    isDown(code) {
+      return this.keys.has(code);
+    }
+
+    consumePress(code) {
+      if (this.justPressed.has(code)) {
+        this.justPressed.delete(code);
+        return true;
+      }
+      return false;
+    }
+
+    clearJustPressed() {
+      this.justPressed.clear();
+    }
+
+    getMovementAxes() {
+      const accelerate = this.isDown("KeyW") || this.isDown("ArrowUp");
+      const brake = this.isDown("KeyS") || this.isDown("ArrowDown");
+      const left = this.isDown("KeyA") || this.isDown("ArrowLeft");
+      const right = this.isDown("KeyD") || this.isDown("ArrowRight");
+      const boost = this.isDown("Space");
+
+      return {
+        throttle: (accelerate ? 1 : 0) - (brake ? 1 : 0),
+        steer: (right ? 1 : 0) - (left ? 1 : 0),
+        boost
+      };
+    }
+  }
+
   class GameEngine {
     constructor(canvas) {
       this.canvas = canvas;
@@ -26,12 +110,14 @@
       this.rafId = null;
       this.elapsedTime = 0;
       this.stageEl = document.getElementById("canvas-stage");
+      this.input = new InputManager();
 
       this.resizeCanvas = this.resizeCanvas.bind(this);
       this.loop = this.loop.bind(this);
     }
 
     init() {
+      this.input.attach();
       this.resizeCanvas();
       window.addEventListener("resize", this.resizeCanvas);
       this.lastTimestamp = performance.now();
@@ -94,6 +180,30 @@
 
     update(dt) {
       this.elapsedTime += dt;
+
+      if (this.input.consumePress("KeyP") || this.input.consumePress("Escape")) {
+        if (this.state === GAME_STATES.PLAYING) {
+          this.setState(GAME_STATES.PAUSED);
+        } else if (this.state === GAME_STATES.PAUSED) {
+          this.setState(GAME_STATES.PLAYING);
+        }
+      }
+
+      if (this.input.consumePress("KeyR")) {
+        if (
+          this.state === GAME_STATES.PLAYING ||
+          this.state === GAME_STATES.PAUSED ||
+          this.state === GAME_STATES.GAME_OVER
+        ) {
+          if (this.restartCurrentLevel) {
+            this.restartCurrentLevel();
+          }
+        }
+      }
+
+      if (this.state !== GAME_STATES.PLAYING) {
+        this.input.clearJustPressed();
+      }
     }
 
     render() {
@@ -192,5 +302,6 @@
   }
 
   BM.GAME_STATES = GAME_STATES;
+  BM.InputManager = InputManager;
   BM.GameEngine = GameEngine;
 })();
