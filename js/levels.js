@@ -361,7 +361,7 @@
       boostRegenRate: 18,
       spawn: { x: 140, y: 200, angle: 0 },
       brief:
-        "Welcome to Sunny Suburbs! Ride your BMX to the Parcel Hub, grab the package, and deliver it safely to Maple Cafe.",
+        "Welcome to Sunny Suburbs! Ride Chintu's red BMX to the Parcel Hub, grab the warm croissant box, avoid the decoy shop, and deliver it to Maple Cafe.",
       tutorialSteps: [
         "Hold W or Up Arrow to pedal forward; S / Down to brake.",
         "Use A / D or Left / Right Arrows to steer smoothly around blocks.",
@@ -401,8 +401,21 @@
       movingBarriers: [],
       switches: [],
       trafficLights: [],
-      boostPickups: [{ x: 690, y: 500 }],
-      trafficConfig: { vehicles: [{ path: [{ x: 150, y: 515 }, { x: 1230, y: 515 }], speed: 115, color: "#38bdf8" }], pedestrians: [] },
+      boostPickups: [{ x: 690, y: 500, amount: 35, respawnTime: 10 }],
+      trafficConfig: {
+        vehicles: [
+          {
+            path: [
+              { x: 150, y: 515 },
+              { x: 1230, y: 515 }
+            ],
+            loop: false,
+            speed: 110,
+            color: "#38bdf8"
+          }
+        ],
+        pedestrians: []
+      },
       deliveries: [
         {
           id: "L1-D1",

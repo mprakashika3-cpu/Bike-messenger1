@@ -260,13 +260,23 @@
     }
 
     getTutorialTip() {
-      if (!this.world || this.world.config.id !== 1 || !this.deliveries) return null;
+      if (!this.world || this.world.config.id !== 1 || !this.deliveries || !this.player) return null;
       const task = this.deliveries.getCurrentTask();
       if (!task) return null;
-      if (!task.pickedUp) {
-        return "Tutorial: Ride with WASD / Arrows (SPACE = Boost) to the yellow PICKUP zone and press E!";
+      if (this.player.distanceTraveled < 45) {
+        return "Step 1/4: Hold W or Up Arrow to pedal forward! Steer with A / D or Left / Right Arrows.";
       }
-      return "Tutorial: Great! Follow the green arrow to Maple Cafe and press E to deliver the package!";
+      if (!task.pickedUp) {
+        if (this.player.boostUsedTotal < 1) {
+          return "Step 2/4: Try SPACE for a speed boost, then ride to the yellow PICKUP zone and press E!";
+        }
+        return "Step 2/4: Stop inside the yellow PICKUP circle at Parcel Hub and press E to grab the parcel!";
+      }
+      const distToDrop = Math.hypot(this.player.x - task.dropoff.x, this.player.y - task.dropoff.y);
+      if (distToDrop < 110) {
+        return "Step 4/4: You arrived at Maple Cafe! Press E inside the green DROP-OFF ring to deliver!";
+      }
+      return "Step 3/4: Follow the green GPS arrow to Maple Cafe (avoid Book Nook decoy & traffic)!";
     }
 
     updateCamera(lerpFactor = 0.14) {
