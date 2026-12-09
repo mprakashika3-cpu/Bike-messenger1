@@ -71,6 +71,14 @@
 
     setState(newState) {
       this.state = newState;
+      if (this.ui) {
+        this.ui.syncScreen(newState);
+      }
+    }
+
+    attachUI(ui) {
+      this.ui = ui;
+      this.ui.init();
     }
 
     loop(timestamp) {
@@ -115,6 +123,71 @@
         ctx.lineTo(w, y);
         ctx.stroke();
       }
+
+      if (this.state === GAME_STATES.MAIN_MENU) {
+        this.renderMenuBackdrop(ctx, w, h);
+      }
+    }
+
+    renderMenuBackdrop(ctx, w, h) {
+      // Animated city road lanes and cycling silhouettes for main menu backdrop
+      const roadY = h * 0.74;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, roadY - 70, w, 140);
+
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([34, 24]);
+      ctx.lineDashOffset = -(this.elapsedTime * 160) % 58;
+      ctx.beginPath();
+      ctx.moveTo(0, roadY);
+      ctx.lineTo(w, roadY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Moving stylized courier bicycle silhouette
+      const bikeX = ((this.elapsedTime * 210) % (w + 180)) - 90;
+      const bikeY = roadY + 22;
+      ctx.save();
+      ctx.translate(bikeX, bikeY);
+
+      // Speed trail
+      const trailGrad = ctx.createLinearGradient(-110, 0, 0, 0);
+      trailGrad.addColorStop(0, "rgba(56, 189, 248, 0)");
+      trailGrad.addColorStop(1, "rgba(56, 189, 248, 0.45)");
+      ctx.fillStyle = trailGrad;
+      ctx.fillRect(-110, -8, 110, 16);
+
+      // Wheels
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 3;
+      [-22, 22].forEach((wx) => {
+        ctx.beginPath();
+        ctx.arc(wx, 0, 12, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Frame & courier silhouette
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-22, 0);
+      ctx.lineTo(0, -14);
+      ctx.lineTo(22, 0);
+      ctx.moveTo(-4, -14);
+      ctx.lineTo(4, 0);
+      ctx.stroke();
+
+      // Rider torso & helmet
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.arc(-2, -26, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(-1, -34, 7, Math.PI, 0);
+      ctx.fill();
+      ctx.restore();
     }
   }
 

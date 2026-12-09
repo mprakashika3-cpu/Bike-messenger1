@@ -9,6 +9,12 @@
 
     const engine = new BM.GameEngine(canvas);
     BM.engine = engine;
+
+    if (BM.UIManager) {
+      const ui = new BM.UIManager(engine);
+      engine.attachUI(ui);
+    }
+
     engine.init();
   }
 

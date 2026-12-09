@@ -10,10 +10,193 @@
   <div id="app" class="app-shell">
     <div id="canvas-stage" class="canvas-stage">
       <canvas id="gameCanvas" width="1280" height="720" aria-label="Bike Messenger: City Rush Game Canvas"></canvas>
-      <div id="ui-layer" class="ui-layer"></div>
+
+      <div id="ui-layer" class="ui-layer">
+        <!-- MAIN MENU -->
+        <section id="screen-main-menu" class="screen-panel is-active" aria-label="Main Menu">
+          <div class="menu-hero">
+            <span class="badge-pill">6 LEVELS &bull; 6 UNIQUE COURIER HEROES</span>
+            <h1 class="game-title">BIKE MESSENGER<br /><span class="title-accent">CITY RUSH</span></h1>
+            <p class="game-subtitle">
+              Weave through rush-hour traffic, flip city switches, uncover alley shortcuts, and nail every delivery before the clock runs out.
+            </p>
+            <div class="menu-actions">
+              <button id="btn-play" class="btn btn-primary btn-lg">Play Now</button>
+              <button id="btn-level-select" class="btn btn-secondary">Level Select</button>
+              <button id="btn-character-gallery" class="btn btn-secondary">Courier Gallery</button>
+              <div class="menu-row">
+                <button id="btn-how-to-play" class="btn btn-ghost">How to Play &amp; Controls</button>
+                <button id="btn-settings" class="btn btn-ghost">Sound Settings</button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="controls-card">
+            <h2>Quick Controls</h2>
+            <ul class="key-list">
+              <li><kbd>W</kbd> / <kbd>&uarr;</kbd> <span>Accelerate</span></li>
+              <li><kbd>S</kbd> / <kbd>&darr;</kbd> <span>Brake / Reverse</span></li>
+              <li><kbd>A</kbd> / <kbd>D</kbd> <span>Steer Left / Right</span></li>
+              <li><kbd>SPACE</kbd> <span>Temporary Boost</span></li>
+              <li><kbd>E</kbd> <span>Pickup / Deliver / Switch</span></li>
+              <li><kbd>P</kbd> / <kbd>ESC</kbd> <span>Pause / Resume</span></li>
+              <li><kbd>R</kbd> <span>Restart Level</span></li>
+            </ul>
+          </aside>
+        </section>
+
+        <!-- LEVEL SELECT -->
+        <section id="screen-level-select" class="screen-panel screen-center" aria-label="Level Select">
+          <div class="panel-card panel-wide">
+            <div class="panel-header">
+              <div>
+                <h2>Select City District</h2>
+                <p class="muted">Complete each shift to unlock the next courier and district.</p>
+              </div>
+              <button class="btn btn-ghost" data-nav-home>Back to Menu</button>
+            </div>
+            <div id="level-grid" class="level-grid"></div>
+          </div>
+        </section>
+
+        <!-- CHARACTER GALLERY -->
+        <section id="screen-character-gallery" class="screen-panel screen-center" aria-label="Character Gallery">
+          <div class="panel-card panel-wide">
+            <div class="panel-header">
+              <div>
+                <h2>Courier Hero Gallery</h2>
+                <p class="muted">Unlock all 6 original cartoon-inspired messengers by conquering the city.</p>
+              </div>
+              <button class="btn btn-ghost" data-nav-home>Back to Menu</button>
+            </div>
+            <div id="character-grid" class="character-grid"></div>
+          </div>
+        </section>
+
+        <!-- LEVEL INTRO -->
+        <section id="screen-level-intro" class="screen-panel screen-center" aria-label="Level Introduction">
+          <div class="panel-card intro-card">
+            <canvas id="introCharacterCanvas" width="220" height="220"></canvas>
+            <div class="intro-details">
+              <span id="intro-level-tag" class="badge-pill">LEVEL 1</span>
+              <h2 id="intro-level-title">First Delivery</h2>
+              <p id="intro-character-name" class="character-callout"></p>
+              <p id="intro-brief" class="muted"></p>
+              <div id="intro-objectives" class="intro-objectives"></div>
+              <button id="btn-start-level" class="btn btn-primary btn-lg">Start Shift</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- HUD -->
+        <div id="hud-overlay" class="hud-overlay"></div>
+
+        <!-- PAUSE -->
+        <section id="screen-paused" class="screen-panel screen-center overlay-blur" aria-label="Paused">
+          <div class="panel-card panel-narrow">
+            <h2>Shift Paused</h2>
+            <p class="muted">Catch your breath before hitting the streets again.</p>
+            <div class="stack-actions">
+              <button id="btn-resume" class="btn btn-primary">Resume</button>
+              <button id="btn-pause-restart" class="btn btn-secondary">Restart Level</button>
+              <button id="btn-pause-menu" class="btn btn-ghost" data-nav-home>Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- LEVEL COMPLETED -->
+        <section id="screen-level-completed" class="screen-panel screen-center overlay-blur" aria-label="Level Completed">
+          <div class="panel-card panel-medium">
+            <span class="badge-pill badge-success">SHIFT COMPLETE</span>
+            <h2 id="complete-title">Deliveries Complete!</h2>
+            <div id="complete-breakdown" class="score-breakdown"></div>
+            <div class="row-actions">
+              <button id="btn-next-level" class="btn btn-primary">Next Level</button>
+              <button id="btn-replay-level" class="btn btn-secondary">Replay</button>
+              <button class="btn btn-ghost" data-nav-home>Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- GAME OVER -->
+        <section id="screen-game-over" class="screen-panel screen-center overlay-blur" aria-label="Game Over">
+          <div class="panel-card panel-narrow">
+            <span class="badge-pill badge-danger">SHIFT FAILED</span>
+            <h2 id="gameover-title">Shift Ended</h2>
+            <p id="gameover-reason" class="muted"></p>
+            <div class="row-actions">
+              <button id="btn-retry-level" class="btn btn-primary">Retry Level</button>
+              <button id="btn-gameover-levels" class="btn btn-secondary">Level Select</button>
+              <button class="btn btn-ghost" data-nav-home>Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VICTORY -->
+        <section id="screen-victory" class="screen-panel screen-center overlay-blur" aria-label="Final Victory">
+          <div class="panel-card panel-medium victory-card">
+            <span class="badge-pill badge-success">CITY CHAMPION</span>
+            <h2>The Final City Rush Conquered!</h2>
+            <p class="muted">All six districts mastered and every courier unlocked.</p>
+            <div id="victory-stats" class="score-breakdown"></div>
+            <div class="row-actions">
+              <button id="btn-victory-gallery" class="btn btn-secondary">Courier Gallery</button>
+              <button id="btn-victory-menu" class="btn btn-primary" data-nav-home>Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODALS -->
+        <div id="modal-how-to-play" class="modal-backdrop" role="dialog" aria-modal="true">
+          <div class="panel-card panel-medium">
+            <div class="panel-header">
+              <h2>How to Play</h2>
+              <button class="btn btn-ghost btn-sm" data-close-modal>Close</button>
+            </div>
+            <div class="guide-grid">
+              <div>
+                <h3>Core Mission</h3>
+                <p class="muted">
+                  Ride to glowing <strong>Pickup Zones</strong>, press <kbd>E</kbd> to grab the parcel, follow the GPS arrow &amp; minimap, and press <kbd>E</kbd> at the matching <strong>Drop-off Zone</strong>. Wrong drop-offs trigger penalties and are rejected!
+                </p>
+              </div>
+              <div>
+                <h3>Switches &amp; Boost</h3>
+                <p class="muted">
+                  Press <kbd>E</kbd> beside green/amber <strong>Traffic &amp; Gate Switches</strong> to alter signals or open shortcuts. Use <kbd>SPACE</kbd> wisely — higher levels strictly cap your boost energy!
+                </p>
+              </div>
+            </div>
+            <ul class="key-list key-list-grid">
+              <li><kbd>W</kbd> / <kbd>&uarr;</kbd> <span>Accelerate</span></li>
+              <li><kbd>S</kbd> / <kbd>&darr;</kbd> <span>Brake / Reverse</span></li>
+              <li><kbd>A</kbd> / <kbd>D</kbd> <span>Steer</span></li>
+              <li><kbd>SPACE</kbd> <span>Boost</span></li>
+              <li><kbd>E</kbd> <span>Interact / Deliver</span></li>
+              <li><kbd>P</kbd> / <kbd>ESC</kbd> <span>Pause</span></li>
+              <li><kbd>R</kbd> <span>Restart Level</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true">
+          <div class="panel-card panel-narrow">
+            <div class="panel-header">
+              <h2>Sound &amp; Options</h2>
+              <button class="btn btn-ghost btn-sm" data-close-modal>Close</button>
+            </div>
+            <div class="stack-actions">
+              <button id="btn-toggle-sound" class="btn btn-primary">Sound: ON</button>
+              <p class="muted small-note">All bicycle, traffic, boost, and UI audio is synthesized live via Web Audio API.</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
+
   <script src="js/game.js" defer></script>
+  <script src="js/ui.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>
