@@ -426,6 +426,126 @@
           optimalDistance: 1130
         }
       ]
+    },
+    {
+      id: 2,
+      title: "City Traffic",
+      difficulty: "Easy-Medium",
+      characterId: "bheema",
+      width: 1660,
+      height: 1060,
+      timeLimit: 110,
+      maxHealth: 100,
+      maxBoost: 75,
+      boostRegenRate: 0,
+      spawn: { x: 170, y: 190, angle: 0 },
+      brief:
+        "Bheema takes over the central district! Boost energy does not recharge here — conserve it, dodge pedestrians, and flip the Traffic Signal Switch to halt avenue cars.",
+      roads: [
+        { x: 90, y: 140, w: 1480, h: 100 },
+        { x: 90, y: 460, w: 1480, h: 110 },
+        { x: 90, y: 830, w: 1480, h: 100 },
+        { x: 120, y: 140, w: 100, h: 790 },
+        { x: 560, y: 140, w: 100, h: 790 },
+        { x: 1000, y: 140, w: 100, h: 790 },
+        { x: 1430, y: 140, w: 100, h: 790 }
+      ],
+      alleys: [],
+      buildings: [
+        { x: 260, y: 270, w: 260, h: 160, color: "#0369a1", label: "Metro Bank" },
+        { x: 700, y: 270, w: 260, h: 160, color: "#7c3aed", label: "Central Mall" },
+        { x: 1140, y: 270, w: 250, h: 160, color: "#0f766e", label: "Clocktower Plaza" },
+        { x: 260, y: 600, w: 260, h: 190, color: "#b45309", label: "Baker's Depot" },
+        { x: 700, y: 600, w: 260, h: 190, color: "#be123c", label: "Sports Arena" },
+        { x: 1140, y: 600, w: 250, h: 190, color: "#475569", label: "Civic Hall" }
+      ],
+      trees: [
+        { x: 400, y: 80, r: 18 },
+        { x: 830, y: 80, r: 18 },
+        { x: 1260, y: 80, r: 18 },
+        { x: 400, y: 990, r: 18 },
+        { x: 1260, y: 990, r: 18 }
+      ],
+      streetlights: [
+        { x: 230, y: 130 },
+        { x: 670, y: 130 },
+        { x: 1110, y: 130 },
+        { x: 670, y: 580 },
+        { x: 1110, y: 580 }
+      ],
+      roadblocks: [],
+      constructionZones: [],
+      movingBarriers: [],
+      switches: [
+        {
+          id: "L2-SW1",
+          x: 530,
+          y: 440,
+          label: "Signal Control",
+          targetTrafficLightId: "L2-TL1",
+          forcedState: "red"
+        }
+      ],
+      trafficLights: [
+        { id: "L2-TL1", x: 685, y: 515, initialState: "green", period: 5.5 }
+      ],
+      boostPickups: [{ x: 1050, y: 515, amount: 35, respawnTime: 0 }],
+      trafficConfig: {
+        vehicles: [
+          {
+            path: [
+              { x: 180, y: 505 },
+              { x: 1470, y: 505 }
+            ],
+            loop: false,
+            speed: 175,
+            color: "#ef4444",
+            trafficLightId: "L2-TL1"
+          },
+          {
+            path: [
+              { x: 1470, y: 535 },
+              { x: 180, y: 535 }
+            ],
+            loop: false,
+            speed: 165,
+            color: "#f59e0b",
+            trafficLightId: "L2-TL1"
+          },
+          {
+            path: [
+              { x: 1050, y: 190 },
+              { x: 1050, y: 880 }
+            ],
+            loop: false,
+            speed: 145,
+            color: "#38bdf8"
+          }
+        ],
+        pedestrians: [
+          { path: [{ x: 250, y: 255 }, { x: 530, y: 255 }], speed: 48, color: "#ec4899" },
+          { path: [{ x: 690, y: 585 }, { x: 960, y: 585 }], speed: 52, color: "#22c55e" },
+          { path: [{ x: 1130, y: 815 }, { x: 1390, y: 815 }], speed: 44, color: "#a855f7" }
+        ]
+      },
+      deliveries: [
+        {
+          id: "L2-D1",
+          packageName: "Sweet Laddoo Crate",
+          pickup: { x: 170, y: 515, label: "Baker's Depot" },
+          dropoff: { x: 1480, y: 190, label: "Clocktower Plaza" },
+          wrongDropoffs: [{ x: 1480, y: 880, label: "Civic Hall" }],
+          optimalDistance: 1550
+        },
+        {
+          id: "L2-D2",
+          packageName: "Championship Trophy",
+          pickup: { x: 1480, y: 190, label: "Clocktower Plaza" },
+          dropoff: { x: 610, y: 880, label: "Sports Arena" },
+          wrongDropoffs: [{ x: 170, y: 880, label: "Metro Bank" }],
+          optimalDistance: 1480
+        }
+      ]
     }
   ];
 
