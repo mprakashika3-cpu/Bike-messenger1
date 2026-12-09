@@ -648,6 +648,129 @@
           optimalDistance: 920
         }
       ]
+    },
+    {
+      id: 4,
+      title: "Rush Hour",
+      difficulty: "Medium-Hard",
+      characterId: "robopip",
+      width: 1900,
+      height: 1200,
+      timeLimit: 125,
+      maxHealth: 90,
+      maxBoost: 80,
+      boostRegenRate: 3,
+      spawn: { x: 160, y: 180, angle: 0 },
+      brief:
+        "Robo-Pip enters 5 PM Rush Hour! Heavy vehicles, crosswalk crowds, construction slowdowns, and temporary road closures block your path — flip switches to open express gates.",
+      roads: [
+        { x: 90, y: 130, w: 1720, h: 100 },
+        { x: 90, y: 490, w: 1720, h: 110 },
+        { x: 90, y: 940, w: 1720, h: 110 },
+        { x: 110, y: 130, w: 100, h: 920 },
+        { x: 580, y: 130, w: 100, h: 920 },
+        { x: 1120, y: 130, w: 100, h: 920 },
+        { x: 1690, y: 130, w: 100, h: 920 }
+      ],
+      alleys: [
+        { x: 850, y: 225, w: 58, h: 720, label: "SERVICE LANE" }
+      ],
+      buildings: [
+        { x: 240, y: 260, w: 310, h: 200, color: "#0284c7", label: "Gadget Lab" },
+        { x: 710, y: 260, w: 120, h: 200, color: "#475569", label: "Post Annex" },
+        { x: 930, y: 260, w: 160, h: 200, color: "#0f766e", label: "City Clinic" },
+        { x: 1250, y: 260, w: 410, h: 200, color: "#6d28d9", label: "Skyline Tower" },
+        { x: 240, y: 630, w: 310, h: 280, color: "#b45309", label: "Grand Station" },
+        { x: 710, y: 630, w: 120, h: 280, color: "#334155", label: "Parking Deck" },
+        { x: 930, y: 630, w: 160, h: 280, color: "#be123c", label: "Metro Press" },
+        { x: 1250, y: 630, w: 410, h: 280, color: "#047857", label: "Botanical Plaza" }
+      ],
+      trees: [
+        { x: 400, y: 75, r: 17 },
+        { x: 900, y: 75, r: 17 },
+        { x: 1450, y: 75, r: 17 },
+        { x: 400, y: 1120, r: 17 },
+        { x: 1450, y: 1120, r: 17 }
+      ],
+      streetlights: [
+        { x: 565, y: 475 },
+        { x: 1105, y: 475 },
+        { x: 1675, y: 475 }
+      ],
+      roadblocks: [
+        { id: "L4-RB1", x: 850, y: 530, w: 58, h: 24 },
+        { id: "L4-RB2", x: 580, y: 740, w: 100, h: 24 }
+      ],
+      constructionZones: [
+        { x: 310, y: 495, w: 160, h: 98 },
+        { x: 1320, y: 945, w: 210, h: 98 }
+      ],
+      movingBarriers: [],
+      switches: [
+        {
+          id: "L4-SW1",
+          x: 785,
+          y: 465,
+          label: "Gate Switch",
+          targetRoadblockId: "L4-RB1"
+        },
+        {
+          id: "L4-SW2",
+          x: 1090,
+          y: 465,
+          label: "Rush Signal",
+          targetTrafficLightId: "L4-TL1",
+          forcedState: "red"
+        }
+      ],
+      trafficLights: [
+        { id: "L4-TL1", x: 1235, y: 545, initialState: "green", period: 5.0 }
+      ],
+      boostPickups: [
+        { x: 630, y: 545, amount: 35, respawnTime: 18 },
+        { x: 1740, y: 545, amount: 35, respawnTime: 18 }
+      ],
+      trafficConfig: {
+        vehicles: [
+          { path: [{ x: 170, y: 175 }, { x: 1740, y: 175 }], loop: false, speed: 185, color: "#ef4444" },
+          { path: [{ x: 1740, y: 525 }, { x: 170, y: 525 }], loop: false, speed: 195, color: "#f59e0b", trafficLightId: "L4-TL1" },
+          { path: [{ x: 170, y: 565 }, { x: 1740, y: 565 }], loop: false, speed: 180, color: "#38bdf8", trafficLightId: "L4-TL1" },
+          { path: [{ x: 1740, y: 995 }, { x: 170, y: 995 }], loop: false, speed: 190, color: "#22c55e" },
+          { path: [{ x: 1170, y: 190 }, { x: 1170, y: 990 }], loop: false, speed: 165, color: "#eab308", width: 58, height: 28 }
+        ],
+        pedestrians: [
+          { path: [{ x: 240, y: 245 }, { x: 540, y: 245 }], speed: 55, color: "#ec4899" },
+          { path: [{ x: 930, y: 615 }, { x: 1090, y: 615 }], speed: 58, color: "#38bdf8" },
+          { path: [{ x: 1260, y: 475 }, { x: 1640, y: 475 }], speed: 54, color: "#a855f7" },
+          { path: [{ x: 250, y: 925 }, { x: 530, y: 925 }], speed: 50, color: "#f97316" }
+        ]
+      },
+      deliveries: [
+        {
+          id: "L4-D1",
+          packageName: "Medical Cooling Pod",
+          pickup: { x: 160, y: 545, label: "Gadget Lab" },
+          dropoff: { x: 1170, y: 180, label: "City Clinic" },
+          wrongDropoffs: [{ x: 1740, y: 180, label: "Skyline Tower" }],
+          optimalDistance: 1350
+        },
+        {
+          id: "L4-D2",
+          packageName: "Evening Edition Bundle",
+          pickup: { x: 1170, y: 180, label: "City Clinic" },
+          dropoff: { x: 879, y: 995, label: "Metro Press" },
+          wrongDropoffs: [{ x: 160, y: 995, label: "Grand Station" }],
+          optimalDistance: 1050
+        },
+        {
+          id: "L4-D3",
+          packageName: "VIP Orchid Crate",
+          pickup: { x: 879, y: 995, label: "Metro Press" },
+          dropoff: { x: 1740, y: 995, label: "Botanical Plaza" },
+          wrongDropoffs: [{ x: 1740, y: 545, label: "Skyline Tower" }],
+          optimalDistance: 920
+        }
+      ]
     }
   ];
 
