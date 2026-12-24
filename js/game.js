@@ -127,6 +127,7 @@
       this.damageTaken = 0;
       this.switchesActivatedCount = 0;
       this.sparks = [];
+      this.floatingTexts = [];
       this.shakeTime = 0;
       this.shakeDuration = 0;
       this.shakeIntensity = 0;
@@ -341,6 +342,7 @@
       this.damageTaken = 0;
       this.switchesActivatedCount = 0;
       this.sparks = [];
+      this.floatingTexts = [];
       this.shakeTime = 0;
       this.shakeDuration = 0;
       this.shakeIntensity = 0;
@@ -424,6 +426,18 @@
       this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
       this.shakeDuration = duration;
       this.shakeTime = duration;
+    }
+
+    spawnFloatingText(x, y, text, color = "#fbbf24") {
+      this.floatingTexts.push({
+        x,
+        y,
+        vy: -42,
+        text,
+        color,
+        life: 1.05,
+        maxLife: 1.05
+      });
     }
 
     spawnCollisionSparks(x, y, color = "#fbbf24") {
@@ -582,7 +596,10 @@
         BM.audio.updateBikeSound(dt, this.player, true);
       }
       this.traffic.update(dt, this.world);
-      this.deliveries.update(dt, this.player, this.world);
+      const boostEvents = this.deliveries.update(dt, this.player, this.world) || [];
+      for (const be of boostEvents) {
+        this.spawnFloatingText(be.x, be.y - 16, `+${be.amount} BOOST`, "#38bdf8");
+      }
 
       // Collisions
       const worldHits = BM.collisions.resolveWorldCollisions(this.player, this.world);
@@ -593,6 +610,7 @@
           this.damageTaken += hit.damage;
           this.currentScore = Math.max(0, this.currentScore - 75);
           this.spawnCollisionSparks(this.player.x, this.player.y, "#ef4444");
+          this.spawnFloatingText(this.player.x, this.player.y - 22, `-75 (${hit.damage} HP)`, "#f87171");
           this.triggerCameraShake(Math.min(14, 5 + hit.damage * 0.35), 0.28);
           this.damageFlashAlpha = 0.42;
           this.deliveries.setFeedback(`Collision (${hit.type})! -${hit.damage} HP`, "error");
@@ -608,27 +626,37 @@
       // Interaction [E]
       if (this.input.consumePress("KeyE")) {
         const res = this.deliveries.tryInteract(this.player, this.world, this.levelElapsed);
-        if (res && res.action === "delivery") {
+        if (res && res.action === "pickup") {
+          this.spawnFloatingText(this.player.x, this.player.y - 26, "PARCEL COLLECTED!", "#fbbf24");
+        } else if (res && res.action === "delivery") {
           this.currentScore += 500;
+          this.spawnFloatingText(this.player.x, this.player.y - 28, "+500 DELIVERED!", "#4ade80");
           if (this.deliveries.isAllComplete()) {
             this.completeLevel();
             return;
           }
         } else if (res && res.action === "wrong_delivery") {
           this.currentScore = Math.max(0, this.currentScore - res.penalty);
+          this.spawnFloatingText(this.player.x, this.player.y - 26, `-${res.penalty} WRONG DROP`, "#ef4444");
         } else if (res && res.action === "switch") {
           this.switchesActivatedCount += 1;
           this.currentScore += 150;
+          this.spawnFloatingText(this.player.x, this.player.y - 26, "+150 SWITCH!", "#38bdf8");
         }
       }
 
-      // Sparks & impact shake update
+      // Sparks, floating popups & impact shake update
       for (const sp of this.sparks) {
         sp.x += sp.vx * dt;
         sp.y += sp.vy * dt;
         sp.life -= dt;
       }
       this.sparks = this.sparks.filter((s) => s.life > 0);
+      for (const ft of this.floatingTexts) {
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+      }
+      this.floatingTexts = this.floatingTexts.filter((f) => f.life > 0);
       if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
       if (this.damageFlashAlpha > 0) this.damageFlashAlpha = Math.max(0, this.damageFlashAlpha - dt * 1.4);
 
@@ -670,6 +698,20 @@
             ctx.fill();
           }
           ctx.globalAlpha = 1;
+
+          // Floating score/penalty popups
+          for (const ft of this.floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+            ctx.font = "900 14px Segoe UI, sans-serif";
+            ctx.textAlign = "center";
+            ctx.strokeStyle = "#020617";
+            ctx.lineWidth = 3.5;
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+          }
 
           // Nearby interaction prompt bubble above bike
           const prompt = this.deliveries.getNearbyPrompt(this.player, this.world);

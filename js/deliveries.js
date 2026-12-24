@@ -138,6 +138,7 @@
     }
 
     update(dt, player, world) {
+      const collectedPickups = [];
       if (this.feedbackTimer > 0) {
         this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
         if (this.feedbackTimer === 0) this.lastFeedback = null;
@@ -156,15 +157,15 @@
           if (dist <= player.radius + 18) {
             bp.collected = true;
             if (bp.respawnTime) bp.respawnTimer = bp.respawnTime;
-            player.boostEnergy = Math.min(
-              player.maxBoostEnergy,
-              player.boostEnergy + (bp.amount || 35)
-            );
-            this.setFeedback("Boost Energy +35!", "boost");
+            const amount = bp.amount || 35;
+            player.boostEnergy = Math.min(player.maxBoostEnergy, player.boostEnergy + amount);
+            this.setFeedback(`Boost Energy +${amount}!`, "boost");
             if (BM.audio && BM.audio.playBoostPickup) BM.audio.playBoostPickup();
+            collectedPickups.push({ x: bp.x, y: bp.y, amount });
           }
         }
       }
+      return collectedPickups;
     }
 
     getWrongZonesForTask(task) {
