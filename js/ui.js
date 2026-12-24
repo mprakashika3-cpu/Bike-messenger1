@@ -273,6 +273,8 @@
 
       if (state === BM.GAME_STATES.LEVEL_SELECT) {
         this.renderLevelSelect();
+      } else if (state === BM.GAME_STATES.CHARACTER_GALLERY) {
+        this.renderCharacterGallery();
       }
     }
 
@@ -332,6 +334,55 @@
           if (BM.audio && BM.audio.playButton) BM.audio.playButton();
           this.engine.startLevel(idx, true);
         });
+
+        grid.appendChild(card);
+      });
+    }
+
+    renderCharacterGallery() {
+      const grid = document.getElementById("character-grid");
+      if (!grid || !BM.characters) return;
+      grid.innerHTML = "";
+
+      const chars = BM.characters.getAllCharacters();
+      chars.forEach((ch) => {
+        const unlocked = this.engine.isLevelUnlocked(ch.levelNumber);
+        const completed = this.engine.isLevelCompleted(ch.levelNumber);
+
+        const card = document.createElement("article");
+        card.className = `character-card${unlocked ? "" : " is-locked"}`;
+
+        const badge = completed
+          ? `<span class="card-status status-done">✓ MASTERED</span>`
+          : unlocked
+          ? `<span class="card-status status-open">LEVEL ${ch.levelNumber} ACTIVE</span>`
+          : `<span class="card-status status-locked">🔒 UNLOCKS AT LV ${ch.levelNumber}</span>`;
+
+        card.innerHTML = `
+          <div class="character-card-top">
+            <canvas class="gallery-portrait" width="76" height="76"></canvas>
+            <div class="character-title-box">
+              ${badge}
+              <h3>${ch.name}</h3>
+              <p class="character-archetype">${ch.archetype}</p>
+            </div>
+          </div>
+          <p class="character-tagline">${unlocked ? ch.tagline : "Complete previous districts to unlock this courier's story."}</p>
+          <div class="character-bike-tag">
+            <span class="bike-swatch" style="background:${ch.bikeColor}; border-color:${ch.bikeAccent};"></span>
+            <span>${unlocked ? ch.bikeName : "Classified Ride"}</span>
+          </div>
+        `;
+
+        const canvas = card.querySelector(".gallery-portrait");
+        if (canvas) {
+          const ctx = canvas.getContext("2d");
+          BM.characters.renderPortrait(ctx, ch.id, 76, 76, unlocked ? "deliver" : "idle", 0);
+          if (!unlocked) {
+            ctx.fillStyle = "rgba(8, 13, 24, 0.72)";
+            ctx.fillRect(0, 0, 76, 76);
+          }
+        }
 
         grid.appendChild(card);
       });

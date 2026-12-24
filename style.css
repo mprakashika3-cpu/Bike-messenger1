@@ -759,3 +759,73 @@ kbd {
   color: var(--text-muted);
   margin-top: 2px;
 }
+
+.character-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.character-card.is-locked {
+  opacity: 0.62;
+}
+
+.character-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gallery-portrait {
+  border-radius: 12px;
+  border: 2px solid rgba(251, 191, 36, 0.45);
+  flex-shrink: 0;
+}
+
+.character-title-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.character-title-box h3 {
+  font-size: 16px;
+}
+
+.character-archetype {
+  font-size: 12px;
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+.character-tagline {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  flex: 1;
+}
+
+.character-bike-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+  background: rgba(30, 41, 59, 0.75);
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.bike-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  flex-shrink: 0;
+}
