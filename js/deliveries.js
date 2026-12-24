@@ -61,7 +61,9 @@
       collisionsCount,
       damageTaken,
       switchesActivated,
-      boostWastedCount
+      boostWastedCount,
+      nearMissCount,
+      maxStreak
     }) {
       const completed = this.getCompletedCount();
       const baseScore = completed * 500;
@@ -72,6 +74,7 @@
       const routeEfficiencyBonus = Math.round((efficiencyPct / 100) * 450);
       const cleanRideBonus = collisionsCount === 0 ? 300 : Math.max(0, 150 - collisionsCount * 40);
       const optionalSwitchBonus = (switchesActivated || 0) * 150;
+      const skillBonus = (nearMissCount || 0) * 60 + Math.max(0, (maxStreak || 0) - 1) * 100;
       const collisionPenalties = collisionsCount * 75 + Math.round(damageTaken * 2);
       const wrongDeliveryPenalties = this.wrongAttemptsTotal * 150;
       const wastePenalty = (boostWastedCount || 0) * 40;
@@ -82,7 +85,8 @@
         accuracyBonus +
         routeEfficiencyBonus +
         cleanRideBonus +
-        optionalSwitchBonus -
+        optionalSwitchBonus +
+        skillBonus -
         collisionPenalties -
         wrongDeliveryPenalties -
         wastePenalty;
@@ -102,6 +106,7 @@
         routeEfficiencyBonus,
         cleanRideBonus,
         optionalSwitchBonus,
+        skillBonus,
         collisionPenalties,
         wrongDeliveryPenalties,
         wastePenalty,

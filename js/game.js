@@ -126,6 +126,9 @@
       this.collisionsCount = 0;
       this.damageTaken = 0;
       this.switchesActivatedCount = 0;
+      this.nearMissCount = 0;
+      this.deliveryStreak = 0;
+      this.maxDeliveryStreak = 0;
       this.sparks = [];
       this.floatingTexts = [];
       this.shakeTime = 0;
@@ -341,6 +344,9 @@
       this.collisionsCount = 0;
       this.damageTaken = 0;
       this.switchesActivatedCount = 0;
+      this.nearMissCount = 0;
+      this.deliveryStreak = 0;
+      this.maxDeliveryStreak = 0;
       this.sparks = [];
       this.floatingTexts = [];
       this.shakeTime = 0;
@@ -470,7 +476,9 @@
         collisionsCount: this.collisionsCount,
         damageTaken: this.damageTaken,
         switchesActivated: this.switchesActivatedCount,
-        boostWastedCount: this.player.boostWastedCount
+        boostWastedCount: this.player.boostWastedCount,
+        nearMissCount: this.nearMissCount,
+        maxStreak: this.maxDeliveryStreak
       });
       this.currentScore = summary.finalScore;
       this.lastSummary = summary;
@@ -486,7 +494,7 @@
           <div class="score-row"><span>Time Bonus (${Math.ceil(this.timeRemaining)}s left)</span><strong>+${summary.timeBonus}</strong></div>
           <div class="score-row"><span>Accuracy Bonus (${summary.accuracyPct}%)</span><strong>+${summary.accuracyBonus}</strong></div>
           <div class="score-row"><span>Route Efficiency (${summary.efficiencyPct}%)</span><strong>+${summary.routeEfficiencyBonus}</strong></div>
-          <div class="score-row"><span>Clean Ride &amp; Switch Bonus</span><strong>+${summary.cleanRideBonus + summary.optionalSwitchBonus}</strong></div>
+          <div class="score-row"><span>Clean Ride, Streak &amp; Near-Miss Bonus</span><strong>+${summary.cleanRideBonus + summary.optionalSwitchBonus + summary.skillBonus}</strong></div>
           <div class="score-row penalty"><span>Collision &amp; Mistake Penalties</span><strong>-${summary.collisionPenalties + summary.wrongDeliveryPenalties + summary.wastePenalty}</strong></div>
           <hr class="score-divider" />
           <div class="score-row total"><span>Final Level Score (Rank ${summary.rating})</span><strong>${summary.finalScore}</strong></div>
@@ -604,9 +612,11 @@
       // Collisions
       const worldHits = BM.collisions.resolveWorldCollisions(this.player, this.world);
       const trafficHits = BM.collisions.resolveTrafficCollisions(this.player, this.traffic);
+      const hadCollision = worldHits.length > 0 || trafficHits.length > 0;
       for (const hit of [...worldHits, ...trafficHits]) {
         if (this.player.applyDamage(hit.damage, hit.nx * 8, hit.ny * 8)) {
           this.collisionsCount += 1;
+          this.deliveryStreak = 0;
           this.damageTaken += hit.damage;
           this.currentScore = Math.max(0, this.currentScore - 75);
           this.spawnCollisionSparks(this.player.x, this.player.y, "#ef4444");
@@ -615,6 +625,24 @@
           this.damageFlashAlpha = 0.42;
           this.deliveries.setFeedback(`Collision (${hit.type})! -${hit.damage} HP`, "error");
           if (BM.audio && BM.audio.playCollision) BM.audio.playCollision();
+        }
+      }
+
+      // Near-miss skill bonus when weaving closely past moving vehicles at speed
+      if (!hadCollision && this.player.invulnTimer <= 0 && Math.abs(this.player.speed) >= 155) {
+        for (const v of this.traffic.vehicles) {
+          if (v.nearMissCooldown > 0) {
+            v.nearMissCooldown = Math.max(0, v.nearMissCooldown - dt);
+            continue;
+          }
+          if (v.currentSpeed < 30) continue;
+          const dist = Math.hypot(this.player.x - v.x, this.player.y - v.y);
+          if (dist < 46) {
+            v.nearMissCooldown = 2.6;
+            this.nearMissCount += 1;
+            this.currentScore += 60;
+            this.spawnFloatingText(this.player.x, this.player.y - 30, "+60 NEAR MISS!", "#38bdf8");
+          }
         }
       }
 
@@ -629,13 +657,19 @@
         if (res && res.action === "pickup") {
           this.spawnFloatingText(this.player.x, this.player.y - 26, "PARCEL COLLECTED!", "#fbbf24");
         } else if (res && res.action === "delivery") {
-          this.currentScore += 500;
-          this.spawnFloatingText(this.player.x, this.player.y - 28, "+500 DELIVERED!", "#4ade80");
+          this.deliveryStreak += 1;
+          this.maxDeliveryStreak = Math.max(this.maxDeliveryStreak, this.deliveryStreak);
+          const streakExtra = (this.deliveryStreak - 1) * 100;
+          this.currentScore += 500 + streakExtra;
+          const popMsg =
+            streakExtra > 0 ? `+${500 + streakExtra} (${this.deliveryStreak}x STREAK!)` : "+500 DELIVERED!";
+          this.spawnFloatingText(this.player.x, this.player.y - 28, popMsg, "#4ade80");
           if (this.deliveries.isAllComplete()) {
             this.completeLevel();
             return;
           }
         } else if (res && res.action === "wrong_delivery") {
+          this.deliveryStreak = 0;
           this.currentScore = Math.max(0, this.currentScore - res.penalty);
           this.spawnFloatingText(this.player.x, this.player.y - 26, `-${res.penalty} WRONG DROP`, "#ef4444");
         } else if (res && res.action === "switch") {
