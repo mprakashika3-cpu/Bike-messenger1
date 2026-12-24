@@ -705,27 +705,32 @@
 
     renderMinimap(ctx) {
       if (!this.world || !this.player || !this.deliveries) return;
-      const mw = 190;
+      const mw = 200;
       const mh = Math.round((this.world.height / this.world.width) * mw);
       const mx = this.logicalWidth - mw - 18;
-      const my = this.logicalHeight - mh - 18;
+      const my = this.logicalHeight - mh - 24;
       const sx = mw / this.world.width;
       const sy = mh / this.world.height;
 
       ctx.save();
-      ctx.fillStyle = "rgba(8, 13, 24, 0.85)";
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.fillStyle = "rgba(8, 13, 24, 0.88)";
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.38)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(mx - 4, my - 4, mw + 8, mh + 8, 10);
+      ctx.roundRect(mx - 6, my - 18, mw + 12, mh + 34, 10);
       ctx.fill();
       ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("CITY RADAR", mx, my - 6);
 
       ctx.fillStyle = "#1e293b";
       for (const r of this.world.roads) {
         ctx.fillRect(mx + r.x * sx, my + r.y * sy, r.w * sx, r.h * sy);
       }
-      ctx.fillStyle = "#38bdf8";
+      ctx.fillStyle = "rgba(56, 189, 248, 0.65)";
       for (const a of this.world.alleys) {
         ctx.fillRect(mx + a.x * sx, my + a.y * sy, Math.max(2, a.w * sx), Math.max(2, a.h * sy));
       }
@@ -736,18 +741,65 @@
         }
       }
 
-      const target = this.deliveries.getActiveTarget();
-      if (target) {
-        ctx.fillStyle = target.kind === "pickup" ? "#fbbf24" : "#22c55e";
+      // Boost pickups
+      for (const bp of this.world.boostPickups) {
+        if (bp.collected) continue;
+        ctx.fillStyle = "#38bdf8";
         ctx.beginPath();
-        ctx.arc(mx + target.x * sx, my + target.y * sy, 5, 0, Math.PI * 2);
+        ctx.arc(mx + bp.x * sx, my + bp.y * sy, 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      // Environmental switches
+      for (const sw of this.world.switches) {
+        ctx.fillStyle = sw.active ? "#4ade80" : "#fb923c";
+        ctx.save();
+        ctx.translate(mx + sw.x * sx, my + sw.y * sy);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-2.5, -2.5, 5, 5);
+        ctx.restore();
+      }
+
+      // Moving traffic dots
+      if (this.traffic && this.traffic.vehicles) {
+        ctx.fillStyle = "rgba(248, 113, 113, 0.9)";
+        for (const v of this.traffic.vehicles) {
+          ctx.fillRect(mx + v.x * sx - 1.5, my + v.y * sy - 1.5, 3, 3);
+        }
+      }
+
+      // Active target pulsing beacon
+      const target = this.deliveries.getActiveTarget();
+      if (target) {
+        const tx = mx + target.x * sx;
+        const ty = my + target.y * sy;
+        const tColor = target.kind === "pickup" ? "#fbbf24" : "#22c55e";
+        const pulseR = 6 + ((this.elapsedTime * 10) % 7);
+        ctx.strokeStyle = tColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(tx, ty, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = tColor;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Player dot
       ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(mx + this.player.x * sx, my + this.player.y * sy, 4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+
+      // Compact legend
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText("● You  ● Target  ◆ Switch  ■ Traffic", mx, my + mh + 11);
       ctx.restore();
     }
 
