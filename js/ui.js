@@ -270,6 +270,71 @@
           state === BM.GAME_STATES.PLAYING || state === BM.GAME_STATES.PAUSED;
         this.hudEl.classList.toggle("is-active", showHud);
       }
+
+      if (state === BM.GAME_STATES.LEVEL_SELECT) {
+        this.renderLevelSelect();
+      }
+    }
+
+    renderLevelSelect() {
+      const grid = document.getElementById("level-grid");
+      if (!grid || !BM.LEVELS) return;
+      grid.innerHTML = "";
+
+      BM.LEVELS.forEach((lvl, idx) => {
+        const unlocked = this.engine.isLevelUnlocked(lvl.id);
+        const completed = this.engine.isLevelCompleted(lvl.id);
+        const stats = this.engine.getLevelStats(lvl.id);
+        const ch = BM.characters ? BM.characters.getCharacter(lvl.characterId) : null;
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `level-card${unlocked ? "" : " is-locked"}${completed ? " is-completed" : ""}`;
+        card.disabled = !unlocked;
+
+        const statusBadge = completed
+          ? `<span class="card-status status-done">✓ Rank ${stats.rating}</span>`
+          : unlocked
+          ? `<span class="card-status status-open">UNLOCKED</span>`
+          : `<span class="card-status status-locked">🔒 LOCKED</span>`;
+
+        const statsLine = stats
+          ? `Best: ${stats.score} pts • ${Math.round(stats.bestTime)}s`
+          : `${lvl.deliveries.length} ${lvl.deliveries.length === 1 ? "Delivery" : "Deliveries"} • ${lvl.timeLimit}s limit`;
+
+        card.innerHTML = `
+          <div class="level-card-top">
+            <span class="level-num">LEVEL ${lvl.id} &bull; ${lvl.difficulty}</span>
+            ${statusBadge}
+          </div>
+          <div class="level-card-body">
+            <canvas class="level-mini-portrait" width="54" height="54"></canvas>
+            <div class="level-card-info">
+              <h3>${lvl.title}</h3>
+              <p class="level-courier">Courier: ${ch ? ch.name : lvl.characterId}</p>
+              <p class="level-meta">${statsLine}</p>
+            </div>
+          </div>
+        `;
+
+        const miniCanvas = card.querySelector(".level-mini-portrait");
+        if (miniCanvas && BM.characters && ch) {
+          const mCtx = miniCanvas.getContext("2d");
+          BM.characters.renderPortrait(mCtx, ch.id, 54, 54, unlocked ? "idle" : "hurt", 0);
+          if (!unlocked) {
+            mCtx.fillStyle = "rgba(8, 13, 24, 0.65)";
+            mCtx.fillRect(0, 0, 54, 54);
+          }
+        }
+
+        card.addEventListener("click", () => {
+          if (!this.engine.isLevelUnlocked(lvl.id)) return;
+          if (BM.audio && BM.audio.playButton) BM.audio.playButton();
+          this.engine.startLevel(idx, true);
+        });
+
+        grid.appendChild(card);
+      });
     }
   }
 
