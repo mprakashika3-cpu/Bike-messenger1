@@ -2,6 +2,7 @@
   "use strict";
 
   const BM = (window.BikeMessenger = window.BikeMessenger || {});
+  const PROGRESS_STORAGE_KEY = "bm_city_rush_progress_v1";
 
   const GAME_STATES = {
     MAIN_MENU: "MAIN_MENU",
@@ -120,7 +121,8 @@
       this.timeRemaining = 90;
       this.levelElapsed = 0;
       this.currentScore = 0;
-      this.cumulativeScore = 0;
+      this.progress = this.loadProgress();
+      this.cumulativeScore = this.computeCumulativeScore();
       this.collisionsCount = 0;
       this.damageTaken = 0;
       this.switchesActivatedCount = 0;
@@ -129,6 +131,81 @@
 
       this.resizeCanvas = this.resizeCanvas.bind(this);
       this.loop = this.loop.bind(this);
+    }
+
+    loadProgress() {
+      const defaults = { unlockedLevel: 1, completedLevels: {} };
+      try {
+        const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          unlockedLevel: Math.max(1, Math.min(6, Number(parsed.unlockedLevel) || 1)),
+          completedLevels:
+            parsed.completedLevels && typeof parsed.completedLevels === "object"
+              ? parsed.completedLevels
+              : {}
+        };
+      } catch (_) {
+        return defaults;
+      }
+    }
+
+    persistProgress() {
+      try {
+        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(this.progress));
+      } catch (_) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    computeCumulativeScore() {
+      return Object.values(this.progress.completedLevels || {}).reduce(
+        (sum, entry) => sum + (Number(entry.score) || 0),
+        0
+      );
+    }
+
+    isLevelUnlocked(levelId) {
+      return levelId <= (this.progress.unlockedLevel || 1);
+    }
+
+    isLevelCompleted(levelId) {
+      return Boolean(this.progress.completedLevels && this.progress.completedLevels[levelId]);
+    }
+
+    getLevelStats(levelId) {
+      return (this.progress.completedLevels && this.progress.completedLevels[levelId]) || null;
+    }
+
+    saveLevelProgress(levelId, summary, elapsedSeconds) {
+      const prev = this.getLevelStats(levelId);
+      const rankOrder = { S: 4, A: 3, B: 2, C: 1 };
+      const bestRating =
+        prev && (rankOrder[prev.rating] || 0) > (rankOrder[summary.rating] || 0)
+          ? prev.rating
+          : summary.rating;
+
+      this.progress.completedLevels[levelId] = {
+        score: prev ? Math.max(prev.score, summary.finalScore) : summary.finalScore,
+        rating: bestRating,
+        accuracyPct: prev ? Math.max(prev.accuracyPct, summary.accuracyPct) : summary.accuracyPct,
+        bestTime: prev ? Math.min(prev.bestTime, elapsedSeconds) : elapsedSeconds
+      };
+
+      const totalLevels = BM.LEVELS ? BM.LEVELS.length : 6;
+      if (levelId >= this.progress.unlockedLevel && levelId < totalLevels) {
+        this.progress.unlockedLevel = levelId + 1;
+      }
+      this.cumulativeScore = this.computeCumulativeScore();
+      this.persistProgress();
+    }
+
+    resetProgress() {
+      this.progress = { unlockedLevel: 1, completedLevels: {} };
+      this.cumulativeScore = 0;
+      this.currentLevelIndex = 0;
+      this.persistProgress();
     }
 
     init() {
@@ -183,13 +260,23 @@
     }
 
     startNextUnlockedLevel() {
-      this.loadLevel(this.currentLevelIndex, true);
+      const targetId = Math.max(1, Math.min(BM.LEVELS.length, this.progress.unlockedLevel || 1));
+      this.startLevel(targetId - 1, true);
+    }
+
+    startLevel(levelIndex, showIntro = true) {
+      const cfg = BM.LEVELS[levelIndex];
+      if (!cfg) return false;
+      if (!this.isLevelUnlocked(cfg.id)) {
+        return false;
+      }
+      return this.loadLevel(levelIndex, showIntro);
     }
 
     startNextLevel() {
       const nextIdx = this.currentLevelIndex + 1;
       if (nextIdx < BM.LEVELS.length) {
-        this.loadLevel(nextIdx, true);
+        this.startLevel(nextIdx, true);
       } else {
         this.setState(GAME_STATES.VICTORY);
       }
@@ -201,7 +288,7 @@
 
     loadLevel(levelIndex, showIntro = true) {
       const cfg = BM.LEVELS[levelIndex];
-      if (!cfg) return;
+      if (!cfg) return false;
       this.currentLevelIndex = levelIndex;
 
       this.world = new BM.CityWorld(cfg);
