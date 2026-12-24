@@ -35,6 +35,9 @@
 
       this.hudEl = document.getElementById("hud-overlay");
       this.bindEvents();
+      if (BM.audio && BM.audio.isMuted) {
+        this.updateSoundLabels(BM.audio.isMuted());
+      }
       this.syncScreen(this.engine.state);
     }
 
