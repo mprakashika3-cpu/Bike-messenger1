@@ -901,6 +901,164 @@
           optimalDistance: 500
         }
       ]
+    },
+    {
+      id: 6,
+      title: "The Final City Rush",
+      difficulty: "Very Hard",
+      characterId: "motipattu",
+      width: 2240,
+      height: 1380,
+      timeLimit: 145,
+      maxHealth: 75,
+      maxBoost: 65,
+      boostRegenRate: 0,
+      spawn: { x: 165, y: 180, angle: 0 },
+      brief:
+        "The ultimate championship shift! Moti pedals the Twin-Turbo Cargo Trike while Pattu navigates from the basket. Master every switch, alley shortcut, and traffic pattern to conquer the metropolis.",
+      roads: [
+        { x: 90, y: 130, w: 2060, h: 100, oneWay: { dx: 1, dy: 0 } },
+        { x: 90, y: 540, w: 2060, h: 115 },
+        { x: 90, y: 1110, w: 2060, h: 105, oneWay: { dx: -1, dy: 0 } },
+        { x: 115, y: 130, w: 100, h: 1085 },
+        { x: 640, y: 130, w: 100, h: 1085 },
+        { x: 1280, y: 130, w: 100, h: 1085 },
+        { x: 2020, y: 130, w: 100, h: 1085 }
+      ],
+      alleys: [
+        { x: 960, y: 225, w: 58, h: 890, label: "METRO EXPRESS ALLEY" },
+        { x: 1660, y: 225, w: 58, h: 890, label: "DOCKYARD CUT" },
+        { x: 210, y: 825, w: 1815, h: 54, label: "CROSS-CITY TUNNEL" }
+      ],
+      buildings: [
+        { x: 245, y: 260, w: 365, h: 250, color: "#991b1b", label: "Samosa Palace" },
+        { x: 770, y: 260, w: 160, h: 250, color: "#334155", label: "North Depot" },
+        { x: 1045, y: 260, w: 205, h: 250, color: "#0f766e", label: "City Hall" },
+        { x: 1410, y: 260, w: 220, h: 250, color: "#1d4ed8", label: "Broadcast Spire" },
+        { x: 1745, y: 260, w: 245, h: 250, color: "#6d28d9", label: "Grand Hotel" },
+        { x: 245, y: 685, w: 365, h: 110, color: "#b45309", label: "Tea Corner" },
+        { x: 245, y: 905, w: 365, h: 175, color: "#be123c", label: "Clock Arcade" },
+        { x: 770, y: 685, w: 160, h: 110, color: "#475569", label: "Post Vault" },
+        { x: 1045, y: 685, w: 205, h: 110, color: "#475569", label: "Signal Annex" },
+        { x: 770, y: 905, w: 160, h: 175, color: "#047857", label: "Central Parkade" },
+        { x: 1045, y: 905, w: 205, h: 175, color: "#0369a1", label: "Harbor Pier" },
+        { x: 1410, y: 685, w: 220, h: 110, color: "#334155", label: "Press Annex" },
+        { x: 1745, y: 685, w: 245, h: 110, color: "#7c2d12", label: "Cargo Customs" },
+        { x: 1410, y: 905, w: 220, h: 175, color: "#4338ca", label: "FinTech Plaza" },
+        { x: 1745, y: 905, w: 245, h: 175, color: "#0f172a", label: "Metro Terminus" }
+      ],
+      trees: [
+        { x: 420, y: 75, r: 17 },
+        { x: 1020, y: 75, r: 17 },
+        { x: 1680, y: 75, r: 17 },
+        { x: 420, y: 1290, r: 17 },
+        { x: 1680, y: 1290, r: 17 }
+      ],
+      streetlights: [
+        { x: 625, y: 525 },
+        { x: 1265, y: 525 },
+        { x: 2005, y: 525 },
+        { x: 625, y: 1095 },
+        { x: 1265, y: 1095 }
+      ],
+      roadblocks: [
+        { id: "L6-RB1", x: 960, y: 580, w: 58, h: 24 },
+        { id: "L6-RB2", x: 1280, y: 740, w: 100, h: 24 },
+        { id: "L6-RB3", x: 640, y: 360, w: 100, h: 24 }
+      ],
+      constructionZones: [
+        { x: 320, y: 548, w: 190, h: 98 },
+        { x: 1440, y: 1114, w: 220, h: 96 }
+      ],
+      movingBarriers: [
+        { baseX: 790, baseY: 565, w: 32, h: 66, axis: "y", range: 36, speed: 2.4, phase: 0 },
+        { baseX: 1673, baseY: 390, w: 32, h: 22, axis: "x", range: 34, speed: 2.5, phase: 1.0 },
+        { baseX: 1510, baseY: 565, w: 32, h: 66, axis: "y", range: 36, speed: 2.6, phase: 2.0 },
+        { baseX: 1080, baseY: 1130, w: 32, h: 64, axis: "y", range: 34, speed: 2.5, phase: 0.7 }
+      ],
+      switches: [
+        {
+          id: "L6-SW1",
+          x: 910,
+          y: 510,
+          label: "Express Gate",
+          targetRoadblockId: "L6-RB1"
+        },
+        {
+          id: "L6-SW2",
+          x: 1240,
+          y: 510,
+          label: "Avenue Signal",
+          targetTrafficLightId: "L6-TL1",
+          forcedState: "red"
+        },
+        {
+          id: "L6-SW3",
+          x: 1405,
+          y: 800,
+          label: "Customs Gate",
+          targetRoadblockId: "L6-RB2"
+        }
+      ],
+      trafficLights: [
+        { id: "L6-TL1", x: 1395, y: 598, initialState: "green", period: 4.5 },
+        { id: "L6-TL2", x: 755, y: 598, initialState: "red", period: 4.5 }
+      ],
+      boostPickups: [
+        { x: 989, y: 852, amount: 35, respawnTime: 0 },
+        { x: 1689, y: 852, amount: 35, respawnTime: 0 },
+        { x: 2070, y: 598, amount: 35, respawnTime: 0 }
+      ],
+      trafficConfig: {
+        vehicles: [
+          { path: [{ x: 170, y: 180 }, { x: 2070, y: 180 }], loop: true, speed: 215, color: "#ef4444" },
+          { path: [{ x: 2070, y: 575 }, { x: 170, y: 575 }], loop: false, speed: 205, color: "#f59e0b", trafficLightId: "L6-TL1" },
+          { path: [{ x: 170, y: 620 }, { x: 2070, y: 620 }], loop: false, speed: 200, color: "#38bdf8", trafficLightId: "L6-TL2" },
+          { path: [{ x: 2070, y: 1162 }, { x: 170, y: 1162 }], loop: true, speed: 215, color: "#a855f7" },
+          { path: [{ x: 1330, y: 190 }, { x: 1330, y: 1150 }], loop: false, speed: 190, color: "#22c55e", width: 58, height: 28 },
+          { path: [{ x: 2070, y: 190 }, { x: 2070, y: 1150 }], loop: false, speed: 195, color: "#eab308", width: 58, height: 28 }
+        ],
+        pedestrians: [
+          { path: [{ x: 250, y: 245 }, { x: 600, y: 245 }], speed: 60, color: "#ec4899" },
+          { path: [{ x: 1045, y: 525 }, { x: 1245, y: 525 }], speed: 58, color: "#38bdf8" },
+          { path: [{ x: 1410, y: 525 }, { x: 1620, y: 525 }], speed: 62, color: "#22c55e" },
+          { path: [{ x: 1745, y: 1095 }, { x: 1990, y: 1095 }], speed: 56, color: "#f97316" }
+        ]
+      },
+      deliveries: [
+        {
+          id: "L6-D1",
+          packageName: "Golden Samosa Platter",
+          pickup: { x: 165, y: 598, label: "Samosa Palace" },
+          dropoff: { x: 1330, y: 180, label: "City Hall" },
+          wrongDropoffs: [{ x: 2070, y: 180, label: "Grand Hotel" }],
+          optimalDistance: 1580
+        },
+        {
+          id: "L6-D2",
+          packageName: "Mayor's Press Kit",
+          pickup: { x: 1330, y: 180, label: "City Hall" },
+          dropoff: { x: 1689, y: 598, label: "Broadcast Spire" },
+          wrongDropoffs: [{ x: 2070, y: 598, label: "Cargo Customs" }],
+          optimalDistance: 840
+        },
+        {
+          id: "L6-D3",
+          packageName: "Customs Clearance Seal",
+          pickup: { x: 1689, y: 598, label: "Broadcast Spire" },
+          dropoff: { x: 2070, y: 1162, label: "Metro Terminus" },
+          wrongDropoffs: [{ x: 1330, y: 1162, label: "FinTech Plaza" }],
+          optimalDistance: 1020
+        },
+        {
+          id: "L6-D4",
+          packageName: "Final Championship Trophy",
+          pickup: { x: 2070, y: 1162, label: "Metro Terminus" },
+          dropoff: { x: 165, y: 1162, label: "Clock Arcade" },
+          wrongDropoffs: [{ x: 690, y: 1162, label: "Central Parkade" }],
+          optimalDistance: 1905
+        }
+      ]
     }
   ];
 
