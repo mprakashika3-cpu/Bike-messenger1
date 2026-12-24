@@ -127,6 +127,10 @@
       this.damageTaken = 0;
       this.switchesActivatedCount = 0;
       this.sparks = [];
+      this.shakeTime = 0;
+      this.shakeDuration = 0;
+      this.shakeIntensity = 0;
+      this.damageFlashAlpha = 0;
       this.camera = { x: 0, y: 0, width: 1280, height: 720 };
 
       this.resizeCanvas = this.resizeCanvas.bind(this);
@@ -337,6 +341,10 @@
       this.damageTaken = 0;
       this.switchesActivatedCount = 0;
       this.sparks = [];
+      this.shakeTime = 0;
+      this.shakeDuration = 0;
+      this.shakeIntensity = 0;
+      this.damageFlashAlpha = 0;
       this.updateCamera(1);
 
       if (showIntro && this.ui) {
@@ -410,6 +418,12 @@
       );
       this.camera.x += (targetX - this.camera.x) * lerpFactor;
       this.camera.y += (targetY - this.camera.y) * lerpFactor;
+    }
+
+    triggerCameraShake(intensity = 8, duration = 0.25) {
+      this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+      this.shakeDuration = duration;
+      this.shakeTime = duration;
     }
 
     spawnCollisionSparks(x, y, color = "#fbbf24") {
@@ -579,6 +593,8 @@
           this.damageTaken += hit.damage;
           this.currentScore = Math.max(0, this.currentScore - 75);
           this.spawnCollisionSparks(this.player.x, this.player.y, "#ef4444");
+          this.triggerCameraShake(Math.min(14, 5 + hit.damage * 0.35), 0.28);
+          this.damageFlashAlpha = 0.42;
           this.deliveries.setFeedback(`Collision (${hit.type})! -${hit.damage} HP`, "error");
           if (BM.audio && BM.audio.playCollision) BM.audio.playCollision();
         }
@@ -606,13 +622,15 @@
         }
       }
 
-      // Sparks update
+      // Sparks & impact shake update
       for (const sp of this.sparks) {
         sp.x += sp.vx * dt;
         sp.y += sp.vy * dt;
         sp.life -= dt;
       }
       this.sparks = this.sparks.filter((s) => s.life > 0);
+      if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+      if (this.damageFlashAlpha > 0) this.damageFlashAlpha = Math.max(0, this.damageFlashAlpha - dt * 1.4);
 
       this.updateCamera(0.16);
       if (this.ui) this.ui.updateHUD(this);
@@ -628,8 +646,16 @@
 
       if (this.state === GAME_STATES.PLAYING || this.state === GAME_STATES.PAUSED) {
         if (this.world && this.player) {
+          let shakeX = 0;
+          let shakeY = 0;
+          if (this.state === GAME_STATES.PLAYING && this.shakeTime > 0 && this.shakeDuration > 0) {
+            const mag = this.shakeIntensity * (this.shakeTime / this.shakeDuration);
+            shakeX = (Math.random() * 2 - 1) * mag;
+            shakeY = (Math.random() * 2 - 1) * mag;
+          }
+
           ctx.save();
-          ctx.translate(-this.camera.x, -this.camera.y);
+          ctx.translate(-this.camera.x + shakeX, -this.camera.y + shakeY);
           this.world.render(ctx, this.camera, this.elapsedTime);
           this.deliveries.render(ctx, this.elapsedTime, this.player);
           this.traffic.render(ctx);
@@ -651,6 +677,14 @@
             this.renderPromptBubble(ctx, this.player.x, this.player.y - 34, prompt.label, prompt.type);
           }
           ctx.restore();
+
+          if (this.damageFlashAlpha > 0) {
+            const vig = ctx.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.65);
+            vig.addColorStop(0, "rgba(239, 68, 68, 0)");
+            vig.addColorStop(1, `rgba(239, 68, 68, ${this.damageFlashAlpha})`);
+            ctx.fillStyle = vig;
+            ctx.fillRect(0, 0, w, h);
+          }
 
           this.renderMinimap(ctx);
           return;
