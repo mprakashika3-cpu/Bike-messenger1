@@ -402,6 +402,9 @@
       }
 
       if (this.state !== GAME_STATES.PLAYING) {
+        if (BM.audio && BM.audio.updateBikeSound) {
+          BM.audio.updateBikeSound(dt, this.player, false);
+        }
         this.input.clearJustPressed();
         return;
       }
@@ -424,6 +427,9 @@
 
       const axes = this.input.getMovementAxes();
       this.player.update(dt, axes, this.world);
+      if (BM.audio && BM.audio.updateBikeSound) {
+        BM.audio.updateBikeSound(dt, this.player, true);
+      }
       this.traffic.update(dt, this.world);
       this.deliveries.update(dt, this.player, this.world);
 

@@ -8,6 +8,10 @@
     constructor() {
       this.ctx = null;
       this.muted = this.loadMuteState();
+      this.pedalTimer = 0;
+      this.brakeCooldown = 0;
+      this.wasBoosting = false;
+      this.boostHumCooldown = 0;
     }
 
     loadMuteState() {
@@ -150,6 +154,55 @@
       notes.forEach((n, idx) => {
         this.playTone(n, 0.22, "sawtooth", 0.11, n * 0.92, idx * 0.14);
       });
+    }
+
+    playBoostStart() {
+      this.playTone(260, 0.18, "sawtooth", 0.1, 620, 0);
+    }
+
+    playBrakeScreech() {
+      this.playNoise(0.09, 0.06);
+      this.playTone(620, 0.08, "triangle", 0.035, 360, 0);
+    }
+
+    updateBikeSound(dt, player, isActivePlay) {
+      if (!isActivePlay || !player || this.muted) {
+        this.wasBoosting = false;
+        return;
+      }
+
+      if (this.brakeCooldown > 0) this.brakeCooldown = Math.max(0, this.brakeCooldown - dt);
+      if (this.boostHumCooldown > 0) this.boostHumCooldown = Math.max(0, this.boostHumCooldown - dt);
+
+      const speedAbs = Math.abs(player.speed);
+
+      if (player.isBoosting && !this.wasBoosting) {
+        this.playBoostStart();
+      }
+      this.wasBoosting = Boolean(player.isBoosting);
+
+      if (player.isBoosting && this.boostHumCooldown <= 0) {
+        this.playTone(190 + speedAbs * 0.35, 0.07, "sawtooth", 0.032, 240 + speedAbs * 0.4, 0);
+        this.boostHumCooldown = 0.08;
+      }
+
+      if (player.isBraking && speedAbs > 65 && this.brakeCooldown <= 0) {
+        this.playBrakeScreech();
+        this.brakeCooldown = 0.16;
+      }
+
+      // Soft bicycle chain/freewheel tick proportional to wheel speed
+      if (speedAbs > 24) {
+        const interval = Math.max(0.075, 0.28 - (speedAbs / 450) * 0.2);
+        this.pedalTimer += dt;
+        if (this.pedalTimer >= interval) {
+          this.pedalTimer = 0;
+          const freq = player.throttleInput > 0 ? 155 + speedAbs * 0.25 : 220;
+          this.playTone(freq, 0.03, "triangle", 0.025, freq * 0.85, 0);
+        }
+      } else {
+        this.pedalTimer = 0;
+      }
     }
   }
 
