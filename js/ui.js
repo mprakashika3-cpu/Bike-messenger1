@@ -275,7 +275,24 @@
         this.renderLevelSelect();
       } else if (state === BM.GAME_STATES.CHARACTER_GALLERY) {
         this.renderCharacterGallery();
+      } else if (state === BM.GAME_STATES.VICTORY) {
+        this.renderVictoryScreen();
       }
+    }
+
+    renderVictoryScreen() {
+      const el = document.getElementById("victory-stats");
+      if (!el || !this.engine.getCampaignSummary) return;
+      const s = this.engine.getCampaignSummary();
+      el.innerHTML = `
+        <div class="score-row"><span>Districts Conquered</span><strong>${s.completedCount} / ${s.totalLevels}</strong></div>
+        <div class="score-row"><span>Courier Heroes Unlocked</span><strong>${s.completedCount} / ${s.totalLevels}</strong></div>
+        <div class="score-row"><span>Average Delivery Accuracy</span><strong>${s.avgAccuracy}%</strong></div>
+        <div class="score-row"><span>Total Best Completion Time</span><strong>${this.formatTime(s.totalTime)}</strong></div>
+        <hr class="score-divider" />
+        <div class="score-row total"><span>Total Campaign Score</span><strong>${s.totalScore}</strong></div>
+        <div class="score-row total"><span>Final Rating</span><strong>${s.finalRating}</strong></div>
+      `;
     }
 
     renderLevelSelect() {

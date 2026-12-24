@@ -201,6 +201,31 @@
       this.persistProgress();
     }
 
+    getCampaignSummary() {
+      const completed = Object.values(this.progress.completedLevels || {});
+      const count = completed.length;
+      const totalScore = this.computeCumulativeScore();
+      const avgAccuracy =
+        count > 0
+          ? Math.round(completed.reduce((s, e) => s + (Number(e.accuracyPct) || 0), 0) / count)
+          : 100;
+      const totalTime = completed.reduce((s, e) => s + (Number(e.bestTime) || 0), 0);
+
+      let finalRating = "B — Skilled Courier";
+      if (avgAccuracy >= 95 && totalScore >= 8500) finalRating = "S — Legendary City Ace";
+      else if (avgAccuracy >= 85 && totalScore >= 6500) finalRating = "A — Master Messenger";
+      else if (avgAccuracy < 70) finalRating = "C — Street Rookie";
+
+      return {
+        completedCount: count,
+        totalLevels: BM.LEVELS ? BM.LEVELS.length : 6,
+        totalScore,
+        avgAccuracy,
+        totalTime,
+        finalRating
+      };
+    }
+
     resetProgress() {
       this.progress = { unlockedLevel: 1, completedLevels: {} };
       this.cumulativeScore = 0;
