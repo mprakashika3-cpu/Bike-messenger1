@@ -356,18 +356,25 @@
       const tagEl = document.getElementById("intro-level-tag");
       const titleEl = document.getElementById("intro-level-title");
       const charEl = document.getElementById("intro-character-name");
+      const persEl = document.getElementById("intro-character-personality");
       const briefEl = document.getElementById("intro-brief");
+      const bikeEl = document.getElementById("intro-bike-badge");
       const objEl = document.getElementById("intro-objectives");
 
       if (tagEl) tagEl.textContent = `LEVEL ${cfg.id} • ${cfg.difficulty.toUpperCase()}`;
       if (titleEl) titleEl.textContent = cfg.title;
       if (charEl && ch) charEl.textContent = `Courier: ${ch.name} — ${ch.archetype}`;
+      if (persEl && ch) persEl.textContent = `"${ch.tagline}" • ${ch.personality}`;
       if (briefEl) briefEl.textContent = cfg.brief;
+      if (bikeEl && ch) {
+        bikeEl.innerHTML = `<span class="bike-swatch" style="background:${ch.bikeColor}; border-color:${ch.bikeAccent};"></span><span>Signature Ride: <strong>${ch.bikeName}</strong></span>`;
+      }
       if (objEl) {
         objEl.innerHTML =
           `<strong>Deliveries:</strong> ${cfg.deliveries.length} &bull; ` +
           `<strong>Time Limit:</strong> ${cfg.timeLimit}s &bull; ` +
-          `<strong>Bike:</strong> ${ch ? ch.bikeName : "Courier Bike"}`;
+          `<strong>Boost Cap:</strong> ${cfg.maxBoost}% &bull; ` +
+          `<strong>Bike HP:</strong> ${cfg.maxHealth}`;
       }
     }
 
@@ -502,14 +509,32 @@
       if (this.state === GAME_STATES.LEVEL_INTRO) {
         const introCanvas = document.getElementById("introCharacterCanvas");
         if (introCanvas && BM.characters && this.world) {
+          const iCtx = introCanvas.getContext("2d");
           BM.characters.renderPortrait(
-            introCanvas.getContext("2d"),
+            iCtx,
             this.world.config.characterId,
             introCanvas.width,
             introCanvas.height,
-            "happy",
+            "deliver",
             this.elapsedTime
           );
+          // Animated mini courier ride strip along bottom of intro portrait
+          const stripY = introCanvas.height - 26;
+          iCtx.fillStyle = "rgba(15, 23, 42, 0.78)";
+          iCtx.fillRect(0, stripY - 12, introCanvas.width, 38);
+          if (this.player) {
+            const previewBike = Object.create(this.player);
+            previewBike.x = ((this.elapsedTime * 90) % (introCanvas.width + 60)) - 30;
+            previewBike.y = stripY + 4;
+            previewBike.angle = 0;
+            previewBike.steerInput = 0;
+            previewBike.speed = 180;
+            previewBike.wheelPhase = this.elapsedTime * 8;
+            previewBike.pedalPhase = this.elapsedTime * 10;
+            previewBike.trail = [];
+            previewBike.skidMarks = [];
+            BM.characters.renderPlayerOnBike(iCtx, previewBike);
+          }
         }
       }
 

@@ -829,3 +829,41 @@ kbd {
   border: 2px solid #fff;
   flex-shrink: 0;
 }
+
+#screen-level-intro.is-active .intro-card {
+  animation: introPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes introPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#introCharacterCanvas {
+  border-radius: 14px;
+  border: 2px solid rgba(251, 191, 36, 0.45);
+}
+
+.intro-personality {
+  font-size: 13px;
+  font-style: italic;
+  color: #e2e8f0;
+}
+
+.intro-bike-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
